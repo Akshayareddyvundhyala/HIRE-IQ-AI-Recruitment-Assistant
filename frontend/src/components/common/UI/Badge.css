@@ -1,0 +1,60 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+/* Sizes */
+.badge-small {
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+}
+
+.badge-medium {
+  padding: 0.375rem 0.875rem;
+  font-size: 0.875rem;
+}
+
+.badge-large {
+  padding: 0.5rem 1rem;
+  font-size: 1rem;
+}
+
+/* Variants */
+.badge-primary {
+  background: #e6f0ff;
+  color: #667eea;
+}
+
+.badge-success {
+  background: #d4edda;
+  color: #38a169;
+}
+
+.badge-danger {
+  background: #fff5f5;
+  color: #e53e3e;
+}
+
+.badge-warning {
+  background: #fff5e6;
+  color: #ed8936;
+}
+
+.badge-info {
+  background: #e6f7ff;
+  color: #3b82f6;
+}
+
+.badge-secondary {
+  background: #f5f7fa;
+  color: #718096;
+}
+
+/* Rounded */
+.badge-rounded {
+  border-radius: 999px;
+}
