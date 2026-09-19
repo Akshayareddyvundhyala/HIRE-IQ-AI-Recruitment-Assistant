@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { createJob, getJobs } from '../../../services/jobService';
+import { createJob, getJobs, updateJob, deleteJob } from '../../../services/jobService';
 import './JobDescription.css';
 
 /**
@@ -23,6 +23,20 @@ function JobDescription() {
   const [jobs, setJobs] = useState([]);
   const [loadingJobs, setLoadingJobs] = useState(true);
   const [fetchError, setFetchError] = useState('');
+
+  // Action states (Modals)
+  const [viewingJob, setViewingJob] = useState(null);
+  const [editingJob, setEditingJob] = useState(null);
+  const [editFormData, setEditFormData] = useState({
+    title: '',
+    skills: '',
+    experience: '',
+    description: '',
+    status: 'active'
+  });
+  const [deletingJob, setDeletingJob] = useState(null);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [actionAlert, setActionAlert] = useState(null);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -65,12 +79,13 @@ function JobDescription() {
   // Calculate statistics from real jobs
   const calculateStats = () => {
     const total = jobs.length;
-    // Since we don't have status field in backend, we'll just show total
+    const active = jobs.filter(j => (j.status || 'active').toLowerCase() === 'active').length;
+    const closed = jobs.filter(j => (j.status || '').toLowerCase() === 'closed').length;
     return {
       total,
-      active: total, // All jobs are considered active for now
+      active,
       draft: 0,
-      closed: 0
+      closed
     };
   };
 
@@ -217,15 +232,131 @@ function JobDescription() {
   // Handle job actions
   const handleViewJob = (job) => {
     setSelectedJob(job);
+    setViewingJob(job);
   };
 
-  const handleEditJob = (jobId) => {
-    alert(`Edit job ${jobId} (Feature not yet implemented)`);
+  const handleCloseView = () => {
+    setViewingJob(null);
   };
 
-  const handleDeleteJob = (jobId) => {
-    if (window.confirm('Are you sure you want to delete this job?')) {
-      alert(`Delete job ${jobId} (Feature not yet implemented)`);
+  // Open Edit Modal
+  const handleEditJob = (job) => {
+    setEditingJob(job);
+    setEditFormData({
+      title: job.title || '',
+      skills: job.skills || '',
+      experience: job.experience || '',
+      description: job.description || '',
+      status: job.status || 'active'
+    });
+    setViewingJob(null);
+  };
+
+  const handleCloseEdit = () => {
+    setEditingJob(null);
+  };
+
+  const handleEditInputChange = (e) => {
+    const { name, value } = e.target;
+    setEditFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  // Save Edits to Backend
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingJob) return;
+
+    if (!editFormData.title.trim() || !editFormData.skills.trim() || !editFormData.description.trim()) {
+      setActionAlert({
+        type: 'error',
+        message: 'Please fill in required fields (Title, Skills, Description)'
+      });
+      return;
+    }
+
+    setActionLoading(true);
+    try {
+      const result = await updateJob(editingJob.id, {
+        title: editFormData.title,
+        skills: editFormData.skills,
+        experience: editFormData.experience,
+        description: editFormData.description,
+        status: editFormData.status,
+        recruiter_id: editingJob.recruiter_id
+      });
+
+      const updatedJob = result.data || {
+        ...editingJob,
+        ...editFormData
+      };
+
+      // Update in local state
+      setJobs(prevJobs => prevJobs.map(j => j.id === editingJob.id ? { ...j, ...updatedJob } : j));
+
+      if (selectedJob && selectedJob.id === editingJob.id) {
+        setSelectedJob(prev => ({ ...prev, ...updatedJob }));
+      }
+
+      setEditingJob(null);
+      setActionAlert({
+        type: 'success',
+        message: `Job "${editFormData.title}" (ID: ${editingJob.id}) updated successfully!`
+      });
+      setTimeout(() => setActionAlert(null), 5000);
+    } catch (error) {
+      console.error('Failed to update job:', error);
+      setActionAlert({
+        type: 'error',
+        message: error.message || 'Failed to update job. Please try again.'
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // Open Delete Confirmation
+  const handleDeleteJob = (job) => {
+    setDeletingJob(job);
+    setViewingJob(null);
+  };
+
+  const handleCloseDelete = () => {
+    setDeletingJob(null);
+  };
+
+  // Confirm Delete to Backend
+  const handleConfirmDelete = async () => {
+    if (!deletingJob) return;
+
+    setActionLoading(true);
+    try {
+      await deleteJob(deletingJob.id);
+
+      // Remove from local state
+      setJobs(prevJobs => prevJobs.filter(j => j.id !== deletingJob.id));
+
+      if (selectedJob && selectedJob.id === deletingJob.id) {
+        setSelectedJob(null);
+      }
+
+      const deletedTitle = deletingJob.title;
+      setDeletingJob(null);
+      setActionAlert({
+        type: 'success',
+        message: `Job "${deletedTitle}" was deleted successfully.`
+      });
+      setTimeout(() => setActionAlert(null), 5000);
+    } catch (error) {
+      console.error('Failed to delete job:', error);
+      setActionAlert({
+        type: 'error',
+        message: error.message || 'Failed to delete job. Please try again.'
+      });
+    } finally {
+      setActionLoading(false);
     }
   };
 
@@ -547,6 +678,21 @@ function JobDescription() {
               <h2>All Job Descriptions</h2>
             </div>
             
+            {/* Action Alert Banner */}
+            {actionAlert && (
+              <div className={`action-alert action-alert-${actionAlert.type}`}>
+                <span className="action-alert-icon">{actionAlert.type === 'success' ? '✅' : '⚠'}</span>
+                <span className="action-alert-text">{actionAlert.message}</span>
+                <button 
+                  type="button" 
+                  className="action-alert-close" 
+                  onClick={() => setActionAlert(null)}
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+            
             {/* Loading State */}
             {loadingJobs && (
               <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
@@ -627,21 +773,21 @@ function JobDescription() {
                             <button 
                               className="action-btn view-btn" 
                               onClick={() => handleViewJob(job)}
-                              title="View"
+                              title="View Details"
                             >
                               👁️
                             </button>
                             <button 
                               className="action-btn edit-btn" 
-                              onClick={() => handleEditJob(job.id)}
-                              title="Edit"
+                              onClick={() => handleEditJob(job)}
+                              title="Edit Job"
                             >
                               ✏️
                             </button>
                             <button 
                               className="action-btn delete-btn" 
-                              onClick={() => handleDeleteJob(job.id)}
-                              title="Delete"
+                              onClick={() => handleDeleteJob(job)}
+                              title="Delete Job"
                             >
                               🗑️
                             </button>
@@ -711,46 +857,234 @@ function JobDescription() {
             </section>
           )}
 
-          {/* SECTION 7: Tips Card */}
-          <section className="jd-tips-section">
-            <div className="section-header">
-              <h2>Best Practices for Job Descriptions</h2>
-            </div>
-            <div className="tips-card">
-              <ul className="tips-list">
-                <li>
-                  <span className="tip-icon">✔</span>
-                  <span>Write clear and specific job titles</span>
-                </li>
-                <li>
-                  <span className="tip-icon">✔</span>
-                  <span>Mention all required technical skills</span>
-                </li>
-                <li>
-                  <span className="tip-icon">✔</span>
-                  <span>Specify years of experience needed</span>
-                </li>
-                <li>
-                  <span className="tip-icon">✔</span>
-                  <span>Keep descriptions concise and focused</span>
-                </li>
-                <li>
-                  <span className="tip-icon">✔</span>
-                  <span>Include salary range for transparency</span>
-                </li>
-                <li>
-                  <span className="tip-icon">✔</span>
-                  <span>Use inclusive language throughout</span>
-                </li>
-                <li>
-                  <span className="tip-icon">✔</span>
-                  <span>Highlight company culture and benefits</span>
-                </li>
-              </ul>
-            </div>
-          </section>
         </div>
       </div>
+
+
+      {/* MODAL 1: View Job Details */}
+      {viewingJob && (
+        <div className="jd-modal-backdrop" onClick={handleCloseView}>
+          <div className="jd-modal-content view-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="jd-modal-header">
+              <div className="modal-title-wrap">
+                <span className="modal-icon">📄</span>
+                <div>
+                  <h3>Job Details</h3>
+                  <span className="modal-job-id">Job ID: #{viewingJob.id}</span>
+                </div>
+              </div>
+              <button className="jd-modal-close" onClick={handleCloseView} title="Close">✕</button>
+            </div>
+            <div className="jd-modal-body">
+              <div className="view-job-title-row">
+                <h4>{viewingJob.title}</h4>
+                <span className={`status-badge status-${(viewingJob.status || 'active').toLowerCase()}`}>
+                  {viewingJob.status || 'Active'}
+                </span>
+              </div>
+
+              <div className="view-grid">
+                <div className="view-item">
+                  <span className="view-label">💼 Experience:</span>
+                  <span className="view-val">{viewingJob.experience || 'Not specified'}</span>
+                </div>
+                <div className="view-item">
+                  <span className="view-label">👤 Recruiter ID:</span>
+                  <span className="view-val">{viewingJob.recruiter_id || 'N/A'}</span>
+                </div>
+              </div>
+
+              <div className="view-section-group">
+                <span className="view-label">🛠️ Required Skills:</span>
+                <div className="view-skills-chips">
+                  {viewingJob.skills ? (
+                    viewingJob.skills.split(',').map((skill, idx) => (
+                      <span key={idx} className="skill-chip">{skill.trim()}</span>
+                    ))
+                  ) : (
+                    <span style={{ color: '#9CA3AF' }}>None specified</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="view-section-group">
+                <span className="view-label">📝 Job Description:</span>
+                <div className="view-description-box">
+                  {viewingJob.description || 'No description provided.'}
+                </div>
+              </div>
+            </div>
+            <div className="jd-modal-footer">
+              <button 
+                type="button"
+                className="btn-modal-action btn-modal-edit" 
+                onClick={() => handleEditJob(viewingJob)}
+              >
+                ✏️ Edit Job
+              </button>
+              <button 
+                type="button"
+                className="btn-modal-action btn-modal-delete" 
+                onClick={() => handleDeleteJob(viewingJob)}
+              >
+                🗑️ Delete Job
+              </button>
+              <button 
+                type="button"
+                className="btn-modal-action btn-modal-close-btn" 
+                onClick={handleCloseView}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: Edit Job */}
+      {editingJob && (
+        <div className="jd-modal-backdrop" onClick={handleCloseEdit}>
+          <div className="jd-modal-content edit-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="jd-modal-header">
+              <div className="modal-title-wrap">
+                <span className="modal-icon">✏️</span>
+                <div>
+                  <h3>Edit Job Description</h3>
+                  <span className="modal-job-id">Job ID: #{editingJob.id}</span>
+                </div>
+              </div>
+              <button className="jd-modal-close" onClick={handleCloseEdit} title="Close">✕</button>
+            </div>
+            <form onSubmit={handleSaveEdit}>
+              <div className="jd-modal-body">
+                <div className="modal-form-group">
+                  <label htmlFor="edit-title">Job Title *</label>
+                  <input 
+                    type="text" 
+                    id="edit-title" 
+                    name="title" 
+                    value={editFormData.title} 
+                    onChange={handleEditInputChange}
+                    required 
+                  />
+                </div>
+                <div className="modal-form-row">
+                  <div className="modal-form-group">
+                    <label htmlFor="edit-experience">Experience Required *</label>
+                    <input 
+                      type="text" 
+                      id="edit-experience" 
+                      name="experience" 
+                      value={editFormData.experience} 
+                      onChange={handleEditInputChange}
+                      placeholder="e.g., 2-4 years"
+                      required 
+                    />
+                  </div>
+                  <div className="modal-form-group">
+                    <label htmlFor="edit-status">Status</label>
+                    <select 
+                      id="edit-status" 
+                      name="status" 
+                      value={editFormData.status} 
+                      onChange={handleEditInputChange}
+                    >
+                      <option value="active">Active</option>
+                      <option value="closed">Closed</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="modal-form-group">
+                  <label htmlFor="edit-skills">Required Skills (comma separated) *</label>
+                  <input 
+                    type="text" 
+                    id="edit-skills" 
+                    name="skills" 
+                    value={editFormData.skills} 
+                    onChange={handleEditInputChange}
+                    placeholder="e.g., Python, React, SQL"
+                    required 
+                  />
+                </div>
+                <div className="modal-form-group">
+                  <label htmlFor="edit-description">Job Description *</label>
+                  <textarea 
+                    id="edit-description" 
+                    name="description" 
+                    value={editFormData.description} 
+                    onChange={handleEditInputChange}
+                    rows="6"
+                    required 
+                  />
+                </div>
+              </div>
+              <div className="jd-modal-footer">
+                <button 
+                  type="button" 
+                  className="btn-modal-action btn-modal-secondary" 
+                  onClick={handleCloseEdit}
+                  disabled={actionLoading}
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit" 
+                  className="btn-modal-action btn-modal-primary"
+                  disabled={actionLoading}
+                >
+                  {actionLoading ? 'Saving...' : '💾 Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 3: Delete Confirmation */}
+      {deletingJob && (
+        <div className="jd-modal-backdrop" onClick={handleCloseDelete}>
+          <div className="jd-modal-content delete-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="jd-modal-header danger-header">
+              <div className="modal-title-wrap">
+                <span className="modal-icon">⚠️</span>
+                <div>
+                  <h3>Delete Job Description</h3>
+                  <span className="modal-job-id">Job ID: #{deletingJob.id}</span>
+                </div>
+              </div>
+              <button className="jd-modal-close" onClick={handleCloseDelete} title="Close">✕</button>
+            </div>
+            <div className="jd-modal-body">
+              <div className="delete-warning-box">
+                <p className="delete-confirm-text">
+                  Are you sure you want to delete <strong>"{deletingJob.title}"</strong>?
+                </p>
+                <p className="delete-subtext">
+                  This will permanently remove this job posting and all candidate applications associated with it. This action cannot be undone.
+                </p>
+              </div>
+            </div>
+            <div className="jd-modal-footer">
+              <button 
+                type="button" 
+                className="btn-modal-action btn-modal-secondary" 
+                onClick={handleCloseDelete}
+                disabled={actionLoading}
+              >
+                Cancel
+              </button>
+              <button 
+                type="button" 
+                className="btn-modal-action btn-modal-danger"
+                onClick={handleConfirmDelete}
+                disabled={actionLoading}
+              >
+                {actionLoading ? 'Deleting...' : '🗑️ Yes, Delete Job'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,8 +1,4 @@
-/* Footer Styles */
+/* Footer removed */
 .footer {
-  background-color: #333;
-  color: white;
-  text-align: center;
-  padding: 1.5rem;
-  margin-top: auto;
+  display: none;
 }

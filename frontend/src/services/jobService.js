@@ -154,14 +154,15 @@ export const createJob = async (jobData) => {
 export const updateJob = async (id, jobData) => {
   try {
     const user = JSON.parse(localStorage.getItem('user') || '{}');
-    const recruiterId = user.id;
+    const recruiterId = jobData.recruiter_id || user.id || 1;
 
     const payload = {
       recruiter_id: recruiterId,
       title: jobData.jobTitle || jobData.title,
       skills: jobData.requiredSkills || jobData.skills || '',
       experience: jobData.experienceRequired || jobData.experience || '',
-      description: jobData.jobDescription || jobData.description || ''
+      description: jobData.jobDescription || jobData.description || '',
+      status: jobData.status || 'active'
     };
 
     const response = await fetch(`${API_BASE_URL}/jobs/${id}`, {
@@ -187,6 +188,37 @@ export const updateJob = async (id, jobData) => {
     throw {
       success: false,
       message: error.message || 'Failed to update job'
+    };
+  }
+};
+
+/**
+ * Close/reopen job
+ */
+export const closeJob = async (id) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/jobs/${id}/close`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || 'Failed to toggle job status');
+    }
+
+    return {
+      success: true,
+      data: data,
+      message: data.status === 'closed' ? 'Job closed successfully' : 'Job reopened successfully'
+    };
+  } catch (error) {
+    throw {
+      success: false,
+      message: error.message || 'Failed to update job status'
     };
   }
 };
@@ -220,3 +252,4 @@ export const deleteJob = async (id) => {
     };
   }
 };
+

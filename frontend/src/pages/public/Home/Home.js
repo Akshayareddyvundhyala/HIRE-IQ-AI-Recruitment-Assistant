@@ -269,7 +269,7 @@ function Home() {
             Join thousands of companies using AI to find the perfect candidates
           </p>
           <div className="cta-buttons">
-            <Link to="/upload-resume" className="btn-cta-primary">
+            <Link to="/resume-analysis" className="btn-cta-primary">
               Upload Resume
             </Link>
             <Link to="/contact" className="btn-cta-secondary">
@@ -337,9 +337,6 @@ function Home() {
               <a href="#" className="social-link">Instagram</a>
             </div>
           </div>
-        </div>
-        <div className="footer-bottom">
-          <p>&copy; 2024 AI Resume Screening System. All rights reserved.</p>
         </div>
       </footer>
     </div>

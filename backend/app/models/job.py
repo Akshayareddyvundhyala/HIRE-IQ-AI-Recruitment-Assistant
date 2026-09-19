@@ -20,3 +20,5 @@ class Job(Base):
     experience = Column(String(100), nullable=False)
 
     description = Column(Text, nullable=False)
+
+    status = Column(String(20), default="active", nullable=False)

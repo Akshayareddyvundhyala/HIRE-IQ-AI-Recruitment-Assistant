@@ -1,12 +1,14 @@
 /**
  * Auth Service
- * Real authentication API calls to FastAPI backend
+ * Real authentication API calls to FastAPI backend.
+ * The backend now issues a proper JWT; we store it and send it as Bearer token.
  */
 
 const API_BASE_URL = 'http://127.0.0.1:8000/api';
 
 /**
  * Login user
+ * Backend returns: { access_token, token_type, user: { id, name, email, role } }
  */
 export const login = async (email, password) => {
   try {
@@ -15,7 +17,7 @@ export const login = async (email, password) => {
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({ email, password }),
     });
 
     const data = await response.json();
@@ -24,32 +26,29 @@ export const login = async (email, password) => {
       throw new Error(data.detail || 'Login failed');
     }
 
-    // Backend returns: { message, user: { id, name, email, role } }
-    const user = data.user;
-    const token = `token_${user.id}_${Date.now()}`; // Simple token for demo
-    
-    // Store in localStorage
-    localStorage.setItem('authToken', token);
+    const { access_token, user } = data;
+
+    // Store real JWT in localStorage
+    localStorage.setItem('authToken', access_token);
     localStorage.setItem('user', JSON.stringify(user));
-    
+
     return {
       success: true,
-      data: {
-        user,
-        token
-      },
-      message: data.message || 'Login successful'
+      data: { user, token: access_token },
+      message: 'Login successful',
     };
   } catch (error) {
     throw {
       success: false,
-      message: error.message || 'Invalid email or password'
+      message: error.message || 'Invalid email or password',
     };
   }
 };
 
 /**
  * Register new user
+ * Backend returns: { id, name, email, role } (UserResponse)
+ * Then we log the user in automatically to get a token.
  */
 export const register = async (userData) => {
   try {
@@ -58,7 +57,7 @@ export const register = async (userData) => {
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(userData)
+      body: JSON.stringify(userData),
     });
 
     const data = await response.json();
@@ -67,59 +66,44 @@ export const register = async (userData) => {
       throw new Error(data.detail || 'Registration failed');
     }
 
-    // Backend returns: { id, name, email, role }
-    const user = data;
-    const token = `token_${user.id}_${Date.now()}`;
-    
-    // Store in localStorage
-    localStorage.setItem('authToken', token);
-    localStorage.setItem('user', JSON.stringify(user));
-    
+    // Auto-login after successful registration to obtain JWT
+    const loginResult = await login(userData.email, userData.password);
     return {
       success: true,
-      data: {
-        user,
-        token
-      },
-      message: 'Registration successful'
+      data: loginResult.data,
+      message: 'Registration successful',
     };
   } catch (error) {
     throw {
       success: false,
-      message: error.message || 'Registration failed'
+      message: error.message || 'Registration failed',
     };
   }
 };
 
 /**
- * Logout user
- * Clears authentication data and prevents Back/Forward from restoring protected pages
+ * Logout user — clears JWT and user data from localStorage
  */
 export const logout = () => {
   return new Promise((resolve) => {
     setTimeout(() => {
       localStorage.removeItem('authToken');
       localStorage.removeItem('user');
-      
-      // Clear browser history to prevent Back button from going to protected pages
-      // This ensures that after logout, using Back/Forward won't restore protected pages
+
+      // Prevent Back/Forward from restoring protected pages
       window.history.pushState(null, '', '/');
-      
-      resolve({
-        success: true,
-        message: 'Logout successful'
-      });
+
+      resolve({ success: true, message: 'Logout successful' });
     }, 500);
   });
 };
 
 /**
- * Get current user
+ * Get current user from localStorage
  */
 export const getCurrentUser = () => {
   const userStr = localStorage.getItem('user');
   const token = localStorage.getItem('authToken');
-  
   if (userStr && token) {
     return JSON.parse(userStr);
   }
@@ -127,8 +111,37 @@ export const getCurrentUser = () => {
 };
 
 /**
- * Check if user is authenticated
+ * Check if user has a stored auth token
  */
 export const isAuthenticated = () => {
   return !!localStorage.getItem('authToken');
+};
+
+/**
+ * Verify the stored token is still valid by calling /api/auth/me
+ * Returns the user object on success, null on failure.
+ */
+export const verifyToken = async () => {
+  const token = localStorage.getItem('authToken');
+  if (!token) return null;
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (!response.ok) {
+      // Token expired or invalid — clear storage
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('user');
+      return null;
+    }
+
+    const user = await response.json();
+    // Refresh stored user data
+    localStorage.setItem('user', JSON.stringify(user));
+    return user;
+  } catch {
+    return null;
+  }
 };

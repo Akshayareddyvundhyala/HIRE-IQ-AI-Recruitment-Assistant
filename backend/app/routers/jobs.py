@@ -28,7 +28,8 @@ def create_job(
         title=job.title,
         skills=job.skills,
         experience=job.experience,
-        description=job.description
+        description=job.description,
+        status=job.status or "active"
     )
 
     db.add(new_job)
@@ -60,7 +61,7 @@ def get_job(
 def get_all_jobs(db: Session = Depends(get_db)):
     """Get all jobs"""
     
-    jobs = db.query(Job).all()
+    jobs = db.query(Job).order_by(Job.id.desc()).all()
     
     return {
         "total": len(jobs),
@@ -89,10 +90,29 @@ def update_job(
     existing_job.skills = job.skills
     existing_job.experience = job.experience
     existing_job.description = job.description
+    if job.status:
+        existing_job.status = job.status
     
     db.commit()
     db.refresh(existing_job)
     
+    return existing_job
+
+
+@router.put("/{job_id}/close", response_model=JobResponse)
+def close_job(
+    job_id: int,
+    db: Session = Depends(get_db)
+):
+    """Close a job posting"""
+    existing_job = db.query(Job).filter(Job.id == job_id).first()
+    if not existing_job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    # Toggle or set to closed
+    existing_job.status = "closed" if existing_job.status == "active" else "active"
+    db.commit()
+    db.refresh(existing_job)
     return existing_job
 
 
@@ -102,6 +122,7 @@ def delete_job(
     db: Session = Depends(get_db)
 ):
     """Delete a job posting"""
+    from app.models.application import Application
     
     job = db.query(Job).filter(Job.id == job_id).first()
     
@@ -111,10 +132,12 @@ def delete_job(
             detail="Job not found"
         )
     
+    # Delete associated applications first to prevent FK constraint error
+    db.query(Application).filter(Application.job_id == job_id).delete()
     db.delete(job)
     db.commit()
     
     return {
         "message": f"Job '{job.title}' deleted successfully",
         "job_id": job_id
-    }
+    }

@@ -1,8 +1,11 @@
 import { createContext, useState, useContext, useEffect } from 'react';
+import { verifyToken } from '../services/authService';
 
 /**
  * Authentication Context
- * Manages user authentication state across the application
+ * Manages user authentication state across the application.
+ * On mount, validates the stored JWT with the backend rather than
+ * trusting localStorage blindly.
  */
 const AuthContext = createContext(null);
 
@@ -11,42 +14,52 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  // Check for stored user on mount
+  // Validate stored token with the backend on app mount
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      try {
-        const parsedUser = JSON.parse(storedUser);
-        setUser(parsedUser);
-        setIsAuthenticated(true);
-      } catch (error) {
-        console.error('Error parsing stored user:', error);
-        localStorage.removeItem('user');
+    const initAuth = async () => {
+      const storedToken = localStorage.getItem('authToken');
+      if (storedToken) {
+        try {
+          // Verify token with /api/auth/me — also refreshes stored user data
+          const verifiedUser = await verifyToken();
+          if (verifiedUser) {
+            setUser(verifiedUser);
+            setIsAuthenticated(true);
+          }
+        } catch (error) {
+          console.error('Token verification failed:', error);
+          localStorage.removeItem('authToken');
+          localStorage.removeItem('user');
+        }
       }
-    }
-    setLoading(false);
+      setLoading(false);
+    };
+
+    initAuth();
   }, []);
 
   /**
-   * Login user
+   * Login user — called after a successful /api/auth/login response
    */
-  const login = (userData) => {
+  const login = (userData, token) => {
     setUser(userData);
     setIsAuthenticated(true);
     localStorage.setItem('user', JSON.stringify(userData));
+    if (token) localStorage.setItem('authToken', token);
   };
 
   /**
-   * Logout user
+   * Logout user — clears state and localStorage
    */
   const logout = () => {
     setUser(null);
     setIsAuthenticated(false);
     localStorage.removeItem('user');
+    localStorage.removeItem('authToken');
   };
 
   /**
-   * Update user data
+   * Update user data in state and localStorage
    */
   const updateUser = (updates) => {
     const updatedUser = { ...user, ...updates };
@@ -60,7 +73,7 @@ export const AuthProvider = ({ children }) => {
     isAuthenticated,
     login,
     logout,
-    updateUser
+    updateUser,
   };
 
   return (

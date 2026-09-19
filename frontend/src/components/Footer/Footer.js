@@ -6,11 +6,7 @@ import './Footer.css';
  * Site footer with copyright information
  */
 function Footer() {
-  return (
-    <footer className="footer">
-      <p>&copy; 2024 AI Resume Screening System. All rights reserved.</p>
-    </footer>
-  );
+  return null;
 }
 
 export default Footer;

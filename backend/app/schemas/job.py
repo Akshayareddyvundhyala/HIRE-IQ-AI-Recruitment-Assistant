@@ -1,3 +1,4 @@
+from typing import Optional
 from pydantic import BaseModel
 
 
@@ -7,6 +8,7 @@ class JobCreate(BaseModel):
     skills: str
     experience: str
     description: str
+    status: Optional[str] = "active"
 
 
 class JobResponse(BaseModel):
@@ -16,6 +18,7 @@ class JobResponse(BaseModel):
     skills: str
     experience: str
     description: str
+    status: Optional[str] = "active"
 
     class Config:
-        from_attributes = True
+        from_attributes = True
