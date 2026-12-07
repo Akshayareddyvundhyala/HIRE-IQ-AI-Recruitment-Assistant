@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, validator
 from typing import List
@@ -7,6 +7,7 @@ from app.database.database import get_db
 from app.models.application import Application
 from app.models.user import User
 from app.models.job import Job
+from app.core.deps import require_role
 
 router = APIRouter()
 
@@ -27,17 +28,12 @@ class CompareRequest(BaseModel):
 @router.post("/compare")
 def compare_candidates(
     request: CompareRequest,
+    current_user: User = Depends(require_role("recruiter", "admin")),
     db: Session = Depends(get_db)
 ):
     """
     Compare two candidates who applied for the same job.
-    Returns side-by-side comparison with real data from the database.
-    
-    Validation:
-    - Job must exist
-    - Both applications must exist
-    - Both applications must belong to the selected job
-    - Exactly two different applications required
+    Only the recruiter who created the job (or an admin) can compare its candidates.
     """
     
     # Validate job exists
@@ -46,6 +42,12 @@ def compare_candidates(
         raise HTTPException(
             status_code=404,
             detail="Job not found"
+        )
+
+    if current_user.role.lower() != "admin" and job.recruiter_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied. You can only compare candidates for jobs you created."
         )
     
     # Fetch both applications

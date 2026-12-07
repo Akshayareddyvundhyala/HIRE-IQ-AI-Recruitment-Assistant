@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './MyProfile.css';
 
+const API_BASE_URL = 'http://127.0.0.1:8000/api';
+
 /**
  * Candidate My Profile Page
  * Shows the logged-in candidate's own profile information
@@ -12,6 +14,9 @@ function MyProfile() {
   const [user, setUser] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState('');
+  const [saveError, setSaveError] = useState('');
   const [resumes, setResumes] = useState([]);
   const [applications, setApplications] = useState([]);
   
@@ -29,17 +34,33 @@ function MyProfile() {
     loadApplications();
   }, []);
 
-  const loadUserData = () => {
+  const applyUserToState = (userData) => {
+    setUser(userData);
+    setFormData({
+      fullName: userData.name || '',
+      email: userData.email || '',
+      phone: userData.phone || '',
+      location: userData.location || ''
+    });
+  };
+
+  const loadUserData = async () => {
     try {
-      const userData = JSON.parse(localStorage.getItem('user') || '{}');
-      if (userData && userData.email) {
-        setUser(userData);
-        setFormData({
-          fullName: userData.name || '',
-          email: userData.email || '',
-          phone: userData.phone || '',
-          location: userData.location || ''
+      const localUser = JSON.parse(localStorage.getItem('user') || '{}');
+      if (localUser && localUser.email) {
+        applyUserToState(localUser);
+      }
+
+      const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+      if (token) {
+        const response = await fetch(`${API_BASE_URL}/auth/me`, {
+          headers: { Authorization: `Bearer ${token}` }
         });
+        if (response.ok) {
+          const freshUser = await response.json();
+          localStorage.setItem('user', JSON.stringify(freshUser));
+          applyUserToState(freshUser);
+        }
       }
     } catch (error) {
       console.error('Error loading user data:', error);
@@ -79,32 +100,63 @@ function MyProfile() {
   };
 
   const handleEdit = () => {
+    setSaveMessage('');
+    setSaveError('');
     setIsEditing(true);
   };
 
   const handleSave = async () => {
-    // TODO: Call backend API to update user profile if endpoint exists
+    setSaving(true);
+    setSaveMessage('');
+    setSaveError('');
+
     try {
-      // Update localStorage
-      const updatedUser = {
+      const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+      let updatedUser = {
         ...user,
         name: formData.fullName,
         email: formData.email,
         phone: formData.phone,
         location: formData.location
       };
+
+      if (token) {
+        const response = await fetch(`${API_BASE_URL}/auth/profile`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            name: formData.fullName,
+            email: formData.email,
+            phone: formData.phone,
+            location: formData.location
+          })
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.detail || 'Failed to update profile');
+        }
+        updatedUser = data;
+      }
+
       localStorage.setItem('user', JSON.stringify(updatedUser));
-      setUser(updatedUser);
+      applyUserToState(updatedUser);
       setIsEditing(false);
-      alert('Profile updated successfully!');
+      setSaveMessage('Profile updated successfully!');
+      setTimeout(() => setSaveMessage(''), 4000);
     } catch (error) {
       console.error('Error saving profile:', error);
-      alert('Error saving profile. Please try again.');
+      setSaveError(error.message || 'Error saving profile. Please try again.');
+    } finally {
+      setSaving(false);
     }
   };
 
   const handleCancel = () => {
-    // Reload original data
+    setSaveError('');
     loadUserData();
     setIsEditing(false);
   };
@@ -116,6 +168,14 @@ function MyProfile() {
   const handleViewResume = (resume) => {
     // Navigate to resume analysis or download
     navigate('/resume-analysis');
+  };
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/resume-analysis');
+    }
   };
 
   if (loading) {
@@ -132,6 +192,10 @@ function MyProfile() {
   return (
     <div className="my-profile-page">
       <div className="my-profile-container">
+        <button type="button" className="btn-back-profile" onClick={handleBack}>
+          ← Back
+        </button>
+
         {/* Profile Header */}
         <div className="my-profile-header">
           <div className="profile-header-gradient"></div>
@@ -159,11 +223,11 @@ function MyProfile() {
                 </button>
               ) : (
                 <div className="edit-buttons">
-                  <button className="btn-save" onClick={handleSave}>
+                  <button className="btn-save" onClick={handleSave} disabled={saving}>
                     <span className="btn-icon">✓</span>
-                    Save Changes
+                    {saving ? 'Saving...' : 'Save Changes'}
                   </button>
-                  <button className="btn-cancel" onClick={handleCancel}>
+                  <button className="btn-cancel" onClick={handleCancel} disabled={saving}>
                     <span className="btn-icon">✕</span>
                     Cancel
                   </button>
@@ -172,6 +236,18 @@ function MyProfile() {
             </div>
           </div>
         </div>
+
+        {saveMessage && (
+          <div className="profile-save-message" role="status">
+            ✅ {saveMessage}
+          </div>
+        )}
+
+        {saveError && (
+          <div className="profile-save-error" role="alert">
+            ⚠ {saveError}
+          </div>
+        )}
 
         {/* Profile Content */}
         <div className="my-profile-content">
@@ -213,39 +289,35 @@ function MyProfile() {
                   )}
                 </div>
 
-                {(formData.phone || isEditing) && (
-                  <div className="info-item">
-                    <label className="info-label">Phone</label>
-                    {isEditing ? (
-                      <input
-                        type="tel"
-                        className="info-input"
-                        value={formData.phone}
-                        onChange={(e) => handleChange('phone', e.target.value)}
-                        placeholder="Enter your phone number"
-                      />
-                    ) : (
-                      <p className="info-value">{formData.phone || 'Not provided'}</p>
-                    )}
-                  </div>
-                )}
+                <div className="info-item">
+                  <label className="info-label">Phone Number</label>
+                  {isEditing ? (
+                    <input
+                      type="tel"
+                      className="info-input"
+                      value={formData.phone}
+                      onChange={(e) => handleChange('phone', e.target.value)}
+                      placeholder="Enter your phone number"
+                    />
+                  ) : (
+                    <p className="info-value">{formData.phone || 'Not provided'}</p>
+                  )}
+                </div>
 
-                {(formData.location || isEditing) && (
-                  <div className="info-item">
-                    <label className="info-label">Location</label>
-                    {isEditing ? (
-                      <input
-                        type="text"
-                        className="info-input"
-                        value={formData.location}
-                        onChange={(e) => handleChange('location', e.target.value)}
-                        placeholder="City, State"
-                      />
-                    ) : (
-                      <p className="info-value">{formData.location || 'Not provided'}</p>
-                    )}
-                  </div>
-                )}
+                <div className="info-item">
+                  <label className="info-label">Location</label>
+                  {isEditing ? (
+                    <input
+                      type="text"
+                      className="info-input"
+                      value={formData.location}
+                      onChange={(e) => handleChange('location', e.target.value)}
+                      placeholder="City, State"
+                    />
+                  ) : (
+                    <p className="info-value">{formData.location || 'Not provided'}</p>
+                  )}
+                </div>
               </div>
             </div>
           </section>
@@ -300,52 +372,6 @@ function MyProfile() {
                   </button>
                 </div>
               )}
-            </div>
-          </section>
-
-          {/* Application Summary */}
-          <section className="profile-section">
-            <div className="section-header">
-              <div className="section-icon">📊</div>
-              <h2 className="section-title">Application Summary</h2>
-            </div>
-            <div className="section-content">
-              <div className="stats-grid">
-                <div className="stat-card">
-                  <div className="stat-icon">📝</div>
-                  <div className="stat-content">
-                    <p className="stat-value">{applications.length}</p>
-                    <p className="stat-label">Total Applications</p>
-                  </div>
-                </div>
-                <div className="stat-card">
-                  <div className="stat-icon">⏳</div>
-                  <div className="stat-content">
-                    <p className="stat-value">
-                      {applications.filter(a => a.status === 'applied').length}
-                    </p>
-                    <p className="stat-label">Pending</p>
-                  </div>
-                </div>
-                <div className="stat-card">
-                  <div className="stat-icon">✅</div>
-                  <div className="stat-content">
-                    <p className="stat-value">
-                      {applications.filter(a => a.status === 'shortlisted').length}
-                    </p>
-                    <p className="stat-label">Shortlisted</p>
-                  </div>
-                </div>
-                <div className="stat-card">
-                  <div className="stat-icon">❌</div>
-                  <div className="stat-content">
-                    <p className="stat-value">
-                      {applications.filter(a => a.status === 'rejected').length}
-                    </p>
-                    <p className="stat-label">Rejected</p>
-                  </div>
-                </div>
-              </div>
             </div>
           </section>
 

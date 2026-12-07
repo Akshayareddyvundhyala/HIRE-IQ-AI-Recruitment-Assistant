@@ -6,8 +6,9 @@ from app.models.user import User
 from app.models.job import Job
 from app.models.application import Application
 from app.models.resume import Resume
+from app.core.deps import require_role
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_role("admin"))])
 
 
 # ============ CANDIDATE MANAGEMENT ============
@@ -86,6 +87,12 @@ def delete_candidate(candidate_id: int, db: Session = Depends(get_db)):
     if not candidate:
         raise HTTPException(status_code=404, detail="Candidate not found")
     
+    db.query(Application).filter(
+        Application.candidate_id == candidate_id
+    ).delete(synchronize_session=False)
+    db.query(Resume).filter(
+        Resume.user_id == candidate_id
+    ).delete(synchronize_session=False)
     db.delete(candidate)
     db.commit()
     
@@ -164,6 +171,15 @@ def delete_recruiter(recruiter_id: int, db: Session = Depends(get_db)):
     if not recruiter:
         raise HTTPException(status_code=404, detail="Recruiter not found")
     
+    recruiter_jobs = db.query(Job.id).filter(Job.recruiter_id == recruiter_id).all()
+    job_ids = [job_id for (job_id,) in recruiter_jobs]
+    if job_ids:
+        db.query(Application).filter(
+            Application.job_id.in_(job_ids)
+        ).delete(synchronize_session=False)
+        db.query(Job).filter(
+            Job.recruiter_id == recruiter_id
+        ).delete(synchronize_session=False)
     db.delete(recruiter)
     db.commit()
     
@@ -191,7 +207,8 @@ def get_all_jobs(db: Session = Depends(get_db)):
             "description": job.description,
             "recruiter_id": job.recruiter_id,
             "recruiter_name": recruiter.name if recruiter else "Unknown",
-            "total_applications": app_count
+            "total_applications": app_count,
+            "status": job.status
         })
     
     return {
@@ -236,14 +253,18 @@ def get_job_details(job_id: int, db: Session = Depends(get_db)):
 
 @router.delete("/jobs/{job_id}")
 def delete_job(job_id: int, db: Session = Depends(get_db)):
-    """Admin: Delete a job posting"""
+    """Admin: Soft-delete a job posting"""
     
     job = db.query(Job).filter(Job.id == job_id).first()
     
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     
-    db.delete(job)
+    job.status = "deleted"
     db.commit()
+    db.refresh(job)
     
-    return {"message": f"Job '{job.title}' deleted successfully"}
+    return {
+        "message": f"Job '{job.title}' moved to Deleted",
+        "status": job.status
+    }

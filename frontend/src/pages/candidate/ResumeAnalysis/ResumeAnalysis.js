@@ -1,7 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { uploadResume, analyzeResume } from '../../../services/resumeService';
-import { getJobs } from '../../../services/jobService';
+import { uploadResume, analyzeResume, getRecommendedJobs } from '../../../services/resumeService';
 import { applyForJob, getApplicationExplanation } from '../../../services/applicationService';
 import ExplanationCard from '../../../components/common/ExplanationCard/ExplanationCard';
 import './ResumeAnalysis.css';
@@ -31,9 +30,10 @@ function ResumeAnalysis() {
   const [jobDescription, setJobDescription] = useState('');
   const [showAnalysisResults, setShowAnalysisResults] = useState(false);
   
-  // Job browsing and application states
-  const [availableJobs, setAvailableJobs] = useState([]);
+  // Recommended jobs and application states (loaded only after resume upload)
+  const [recommendedJobs, setRecommendedJobs] = useState([]);
   const [loadingJobs, setLoadingJobs] = useState(false);
+  const [jobsError, setJobsError] = useState('');
   const [selectedJob, setSelectedJob] = useState(null);
   const [isApplying, setIsApplying] = useState(false);
   const [applicationError, setApplicationError] = useState('');
@@ -42,21 +42,19 @@ function ResumeAnalysis() {
   const [applicationExplanation, setApplicationExplanation] = useState(null);
   const [loadingExplanation, setLoadingExplanation] = useState(false);
 
-  // Load available jobs on component mount
-  useEffect(() => {
-    loadJobs();
-  }, []);
-
   /**
-   * Load available jobs
+   * Load recommended jobs tailored to the uploaded resume's skills and experience
    */
-  const loadJobs = async () => {
+  const loadRecommendedJobs = async (resumeId) => {
     setLoadingJobs(true);
+    setJobsError('');
     try {
-      const result = await getJobs();
-      setAvailableJobs(result.data || []);
+      const result = await getRecommendedJobs(resumeId);
+      setRecommendedJobs(result.data.recommended_jobs || []);
     } catch (error) {
-      console.error('Failed to load jobs:', error);
+      console.error('Failed to load recommended jobs:', error);
+      setRecommendedJobs([]);
+      setJobsError(error.message || 'Failed to load recommended jobs');
     } finally {
       setLoadingJobs(false);
     }
@@ -154,9 +152,10 @@ function ResumeAnalysis() {
       clearInterval(progressInterval);
       setUploadProgress(100);
       setUploadedResumeId(result.data.id);
-      setSuccessMessage(`${result.message} (Resume ID: ${result.data.id})`);
+      setSuccessMessage(result.message);
       setIsUploading(false);
       setUploadComplete(true);
+      await loadRecommendedJobs(result.data.id);
     } catch (err) {
       console.error('Upload error:', err);
       setUploadError(err.message || 'Upload failed. Please try again.');
@@ -175,6 +174,12 @@ function ResumeAnalysis() {
     setUploadError('');
     setSuccessMessage('');
     setUploadedResumeId(null);
+    setRecommendedJobs([]);
+    setJobsError('');
+    setApplicationError('');
+    setApplicationSuccess('');
+    setApplicationResult(null);
+    setApplicationExplanation(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -291,9 +296,8 @@ function ResumeAnalysis() {
       {/* Page Header */}
       <div className="analysis-header">
         <div>
-          <h1 className="analysis-title">Resume Analysis</h1>
           <p className="analysis-subtitle">
-            Upload your resume to get AI-powered analysis and job matching
+            Get relevant job matches based on your profile.
           </p>
         </div>
       </div>
@@ -375,16 +379,10 @@ function ResumeAnalysis() {
         </div>
       </section>
 
-      {/* Browse Jobs Section */}
+      {/* Recommended Jobs Section */}
       <section className="analysis-section">
-        <h2 className="section-heading">Browse & Apply for Jobs</h2>
+        <h2 className="section-heading">Recommended Jobs for Your Resume</h2>
         <div style={{ background: '#fff', padding: '24px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-          
-          {!uploadedResumeId && (
-            <div style={{ padding: '20px', background: '#fff3cd', border: '1px solid #ffc107', borderRadius: '8px', marginBottom: '20px' }}>
-              <strong>📌 Note:</strong> Please upload your resume first to apply for jobs.
-            </div>
-          )}
 
           {applicationError && (
             <div style={{ padding: '12px', marginBottom: '16px', background: '#f8d7da', border: '1px solid #f5c6cb', borderRadius: '8px', color: '#721c24' }}>
@@ -427,76 +425,148 @@ function ResumeAnalysis() {
             </>
           )}
 
-          {loadingJobs ? (
+          {!uploadedResumeId ? (
+            <div style={{ textAlign: 'center', padding: '40px 20px', color: '#666', background: '#f8fafc', borderRadius: '10px', border: '1px dashed #cbd5e1' }}>
+              <div style={{ fontSize: '36px', marginBottom: '12px' }}>🎯</div>
+              <div style={{ fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                Upload your resume to get personalized job recommendations
+              </div>
+              <div style={{ fontSize: '14px', color: '#64748b' }}>
+                Only jobs matching your resume&apos;s skills and experience will be displayed here.
+              </div>
+            </div>
+          ) : loadingJobs ? (
             <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
               <div style={{ fontSize: '32px', marginBottom: '16px' }}>⏳</div>
-              <div>Loading available jobs...</div>
+              <div>Finding jobs matching your resume skills and experience...</div>
             </div>
-          ) : availableJobs.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
-              <div style={{ fontSize: '32px', marginBottom: '16px' }}>📋</div>
-              <div>No jobs available at the moment</div>
+          ) : jobsError ? (
+            <div style={{ padding: '16px', background: '#f8d7da', border: '1px solid #f5c6cb', borderRadius: '8px', color: '#721c24' }}>
+              ⚠ {jobsError}
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '20px' }}>
-              {availableJobs.map((job) => (
-                <div key={job.id} style={{
-                  border: '1px solid #e0e0e0',
-                  borderRadius: '12px',
-                  padding: '20px',
-                  background: '#fafafa',
-                  transition: 'all 0.3s',
-                  cursor: 'pointer'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
-                  e.currentTarget.style.transform = 'translateY(-4px)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.boxShadow = 'none';
-                  e.currentTarget.style.transform = 'translateY(0)';
-                }}>
-                  <div style={{ marginBottom: '12px' }}>
-                    <h3 style={{ margin: '0 0 8px 0', fontSize: '18px', color: '#333' }}>{job.title}</h3>
-                    <div style={{ fontSize: '14px', color: '#666', marginBottom: '4px' }}>
-                      <strong>Job ID:</strong> {job.id}
-                    </div>
+            <>
+              {recommendedJobs.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
+                  <div style={{ fontSize: '32px', marginBottom: '16px' }}>📋</div>
+                  <div style={{ fontWeight: '600', marginBottom: '6px' }}>
+                    No matching jobs found for your resume skills and experience
                   </div>
-                  
-                  <div style={{ marginBottom: '12px' }}>
-                    <div style={{ fontSize: '14px', color: '#555', marginBottom: '4px' }}>
-                      <strong>Skills:</strong> {job.skills || 'Not specified'}
-                    </div>
-                    <div style={{ fontSize: '14px', color: '#555', marginBottom: '4px' }}>
-                      <strong>Experience:</strong> {job.experience || 'Not specified'}
-                    </div>
-                    {job.description && (
-                      <div style={{ fontSize: '14px', color: '#555', marginTop: '8px', lineHeight: '1.4' }}>
-                        {job.description.substring(0, 100)}{job.description.length > 100 ? '...' : ''}
-                      </div>
-                    )}
+                  <div style={{ fontSize: '14px', color: '#64748b' }}>
+                    Try uploading an updated resume or check back when new matching roles are posted.
                   </div>
-
-                  <button
-                    onClick={() => handleApply(job)}
-                    disabled={!uploadedResumeId || isApplying}
-                    style={{
-                      width: '100%',
-                      padding: '10px 16px',
-                      background: !uploadedResumeId || isApplying ? '#ccc' : '#007bff',
-                      color: '#fff',
-                      border: 'none',
-                      borderRadius: '8px',
-                      fontWeight: '600',
-                      cursor: !uploadedResumeId || isApplying ? 'not-allowed' : 'pointer',
-                      opacity: !uploadedResumeId || isApplying ? 0.6 : 1
-                    }}
-                  >
-                    {isApplying ? '⏳ Applying...' : '📤 Apply Now'}
-                  </button>
                 </div>
-              ))}
-            </div>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '20px' }}>
+                  {recommendedJobs.map((job) => (
+                    <div key={job.id} style={{
+                      border: '1px solid #e0e0e0',
+                      borderRadius: '12px',
+                      padding: '20px',
+                      background: '#fafafa',
+                      transition: 'all 0.3s',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+                      e.currentTarget.style.transform = 'translateY(-4px)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.boxShadow = 'none';
+                      e.currentTarget.style.transform = 'translateY(0)';
+                    }}>
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', marginBottom: '12px' }}>
+                          <div>
+                            <h3 style={{ margin: '0 0 4px 0', fontSize: '18px', color: '#333' }}>{job.title}</h3>
+                            <div style={{ fontSize: '13px', color: '#666' }}>
+                              <strong>Job ID:</strong> {job.id}
+                            </div>
+                          </div>
+                          <span style={{
+                            background: job.recommendation_score >= 60 ? '#d1fae5' : '#dbeafe',
+                            color: job.recommendation_score >= 60 ? '#065f46' : '#1e40af',
+                            padding: '4px 10px',
+                            borderRadius: '999px',
+                            fontSize: '13px',
+                            fontWeight: '700',
+                            whiteSpace: 'nowrap'
+                          }}>
+                            {job.recommendation_score}% Match
+                          </span>
+                        </div>
+
+                        <div style={{ marginBottom: '12px' }}>
+                          <div style={{ fontSize: '14px', color: '#555', marginBottom: '6px' }}>
+                            <strong>Experience:</strong> {job.experience || 'Not specified'}
+                            {job.experience_match && (
+                              <span style={{ marginLeft: '8px', fontSize: '12px', color: '#4f46e5', fontWeight: '600' }}>
+                                ({job.experience_match})
+                              </span>
+                            )}
+                          </div>
+
+                          {job.matching_skills && job.matching_skills.length > 0 && (
+                            <div style={{ marginBottom: '8px' }}>
+                              <div style={{ fontSize: '13px', fontWeight: '600', color: '#065f46', marginBottom: '4px' }}>
+                                Matching Skills ({job.matching_skills.length}):
+                              </div>
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                                {job.matching_skills.map((skill, idx) => (
+                                  <span key={idx} style={{
+                                    fontSize: '12px',
+                                    padding: '2px 8px',
+                                    borderRadius: '6px',
+                                    background: '#d1fae5',
+                                    color: '#065f46',
+                                    fontWeight: '500'
+                                  }}>
+                                    {skill}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {job.missing_skills && job.missing_skills.length > 0 && (
+                            <div style={{ fontSize: '12px', color: '#64748b', marginBottom: '6px' }}>
+                              <strong>Other required skills:</strong> {job.missing_skills.slice(0, 5).join(', ')}
+                              {job.missing_skills.length > 5 ? ` +${job.missing_skills.length - 5} more` : ''}
+                            </div>
+                          )}
+
+                          {job.description && (
+                            <div style={{ fontSize: '14px', color: '#555', marginTop: '8px', lineHeight: '1.4' }}>
+                              {job.description.substring(0, 100)}{job.description.length > 100 ? '...' : ''}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => handleApply(job)}
+                        disabled={!uploadedResumeId || isApplying}
+                        style={{
+                          width: '100%',
+                          padding: '10px 16px',
+                          background: !uploadedResumeId || isApplying ? '#ccc' : '#007bff',
+                          color: '#fff',
+                          border: 'none',
+                          borderRadius: '8px',
+                          fontWeight: '600',
+                          cursor: !uploadedResumeId || isApplying ? 'not-allowed' : 'pointer',
+                          opacity: !uploadedResumeId || isApplying ? 0.6 : 1
+                        }}
+                      >
+                        {isApplying ? '⏳ Applying...' : '📤 Apply Now'}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>

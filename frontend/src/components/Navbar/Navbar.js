@@ -169,7 +169,7 @@ function Navbar() {
                 </linearGradient>
               </defs>
             </svg>
-            <span className="brand-text">AI Resume Screening</span>
+            <span className="brand-text">HIRE-IQ</span>
           </Link>
         </div>
 
@@ -181,16 +181,7 @@ function Navbar() {
               className={`nav-link ${isActive('/') ? 'active' : ''}`}
               onClick={closeMenu}
             >
-              Home
-            </Link>
-          </li>
-          <li>
-            <Link
-              to="/contact"
-              className={`nav-link ${isActive('/contact') ? 'active' : ''}`}
-              onClick={closeMenu}
-            >
-              Contact
+              
             </Link>
           </li>
         </ul>

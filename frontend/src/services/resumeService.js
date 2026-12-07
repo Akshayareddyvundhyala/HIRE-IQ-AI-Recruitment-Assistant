@@ -144,3 +144,33 @@ export const matchResumeWithJob = async (resumeId, jobId) => {
     };
   }
 };
+
+/**
+ * Get recommended jobs based on uploaded resume skills and experience
+ */
+export const getRecommendedJobs = async (resumeId) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/resumes/${resumeId}/recommended-jobs`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || 'Failed to load recommended jobs');
+    }
+
+    return {
+      success: true,
+      data
+    };
+  } catch (error) {
+    throw {
+      success: false,
+      message: error.message || 'Failed to load recommended jobs'
+    };
+  }
+};

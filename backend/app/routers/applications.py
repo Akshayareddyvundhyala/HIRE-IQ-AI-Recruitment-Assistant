@@ -42,6 +42,12 @@ def apply_for_job(
             detail="Job not found"
         )
 
+    if (job.status or "active").lower() != "active":
+        raise HTTPException(
+            status_code=400,
+            detail="This job is no longer accepting applications"
+        )
+
     # Check duplicate application
     existing_application = db.query(Application).filter(
         Application.candidate_id == candidate_id,

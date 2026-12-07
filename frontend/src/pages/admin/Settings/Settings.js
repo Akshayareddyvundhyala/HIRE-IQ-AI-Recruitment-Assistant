@@ -3,11 +3,11 @@ import { useNavigate, Link } from 'react-router-dom';
 import { logout } from '../../../services/authService';
 import { 
   getAllCandidates, 
-  deleteCandidateAdmin,
+  deleteCandidate,
   getAllRecruiters,
-  deleteRecruiterAdmin,
-  getAllJobsAdmin,
-  deleteJobAdmin
+  deleteRecruiter,
+  getAllJobs,
+  deleteJob
 } from '../../../services/adminService';
 import './Settings.css';
 
@@ -45,7 +45,7 @@ function Settings() {
           setError(result.error);
         }
       } else if (activeTab === 'jobs') {
-        const result = await getAllJobsAdmin();
+        const result = await getAllJobs();
         if (result.success) {
           setJobs(result.data.jobs || []);
         } else {
@@ -79,7 +79,7 @@ function Settings() {
       return;
     }
 
-    const result = await deleteCandidateAdmin(candidateId);
+    const result = await deleteCandidate(candidateId);
     if (result.success) {
       alert('Candidate deleted successfully');
       fetchData();
@@ -93,7 +93,7 @@ function Settings() {
       return;
     }
 
-    const result = await deleteRecruiterAdmin(recruiterId);
+    const result = await deleteRecruiter(recruiterId);
     if (result.success) {
       alert('Recruiter deleted successfully');
       fetchData();
@@ -107,7 +107,7 @@ function Settings() {
       return;
     }
 
-    const result = await deleteJobAdmin(jobId);
+    const result = await deleteJob(jobId);
     if (result.success) {
       alert('Job deleted successfully');
       fetchData();

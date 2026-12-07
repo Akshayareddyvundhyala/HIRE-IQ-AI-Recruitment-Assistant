@@ -5,6 +5,17 @@
 
 const API_BASE_URL = 'http://127.0.0.1:8000/api';
 
+const getAuthHeaders = () => {
+  const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+  const headers = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+};
+
 /**
  * Get applicants for a specific job
  */
@@ -16,9 +27,7 @@ export const getJobApplicants = async (jobId, includeExplanation = false) => {
     
     const response = await fetch(url, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      }
+      headers: getAuthHeaders()
     });
 
     const data = await response.json();
@@ -44,13 +53,14 @@ export const getJobApplicants = async (jobId, includeExplanation = false) => {
 /**
  * Get ranked candidates for a specific job
  */
-export const getRankedCandidates = async (jobId) => {
+export const getRankedCandidates = async (jobId, includeExplanation = false) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/ranking/job/${jobId}`, {
+    const url = includeExplanation
+      ? `${API_BASE_URL}/ranking/job/${jobId}?include_explanation=true`
+      : `${API_BASE_URL}/ranking/job/${jobId}`;
+    const response = await fetch(url, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      }
+      headers: getAuthHeaders()
     });
 
     const data = await response.json();
@@ -59,11 +69,11 @@ export const getRankedCandidates = async (jobId) => {
       throw new Error(data.detail || 'Failed to fetch ranking');
     }
 
-    // Backend returns: { job_id, total_applicants, ranked_applicants: [...] }
+    // Backend returns: { job_id, total_candidates, ranking: [...] }
     return {
       success: true,
-      data: data.ranked_applicants || [],
-      total: data.total_applicants || 0
+      data: data.ranking || data.ranked_applicants || [],
+      total: data.total_candidates || data.total_applicants || 0
     };
   } catch (error) {
     throw {
@@ -80,9 +90,7 @@ export const updateApplicationStatus = async (applicationId, status) => {
   try {
     const response = await fetch(`${API_BASE_URL}/status/${applicationId}?status=${status}`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      }
+      headers: getAuthHeaders()
     });
 
     const data = await response.json();

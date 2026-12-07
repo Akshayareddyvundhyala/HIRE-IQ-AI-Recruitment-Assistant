@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import RecruiterLayout from '../../../components/RecruiterLayout/RecruiterLayout';
 import './Analytics.css';
 import { getAnalyticsOverview } from '../../../services/analyticsService';
 
@@ -36,33 +37,33 @@ function Analytics() {
 
   if (loading) {
     return (
-      <div className="analytics-page">
+      <RecruiterLayout>
         <div className="analytics-loading">
           <div className="loader"></div>
           <p>Loading analytics...</p>
         </div>
-      </div>
+      </RecruiterLayout>
     );
   }
 
   if (error) {
     return (
-      <div className="analytics-page">
+      <RecruiterLayout>
         <div className="analytics-error">
           <p>❌ {error}</p>
           <button className="btn-retry" onClick={fetchAnalytics}>Retry</button>
         </div>
-      </div>
+      </RecruiterLayout>
     );
   }
 
   if (!analyticsData) {
     return (
-      <div className="analytics-page">
+      <RecruiterLayout>
         <div className="analytics-error">
           <p>No analytics data available</p>
         </div>
-      </div>
+      </RecruiterLayout>
     );
   }
 
@@ -127,11 +128,50 @@ function Analytics() {
   ];
 
   const handleExportReport = () => {
-    alert('Exporting comprehensive analytics report... (Feature coming soon)');
+    try {
+      // Prepare CSV data
+      const csvData = [
+        ['AI Resume Screening - Analytics Report'],
+        [`Generated on: ${new Date().toLocaleString()}`],
+        [`Time Period: ${timeFilter}`],
+        [],
+        ['Metric', 'Value'],
+        ['Total Candidates', analyticsData.total_candidates || 0],
+        ['Total Recruiters', analyticsData.total_recruiters || 0],
+        ['Total Jobs', analyticsData.total_jobs || 0],
+        ['Total Applications', analyticsData.total_applications || 0],
+        ['Shortlisted', analyticsData.shortlisted || 0],
+        ['Rejected', analyticsData.rejected || 0],
+        ['Average Match Score', `${analyticsData.average_match_score?.toFixed(2) || 0}%`],
+        ['Average ATS Score', `${analyticsData.average_ats_score?.toFixed(2) || 0}%`],
+      ];
+
+      // Convert to CSV string
+      const csvContent = csvData.map(row => row.join(',')).join('\n');
+      
+      // Create blob and download
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      
+      link.setAttribute('href', url);
+      link.setAttribute('download', `analytics_report_${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Show success message
+      alert('✅ Analytics report exported successfully!');
+    } catch (error) {
+      console.error('Export error:', error);
+      alert('❌ Failed to export report. Please try again.');
+    }
   };
 
   return (
-    <div className="analytics-page">
+    <RecruiterLayout>
       {/* Page Header */}
       <div className="analytics-header">
         <div>
@@ -206,7 +246,7 @@ function Analytics() {
           </div>
         </div>
       </section>
-    </div>
+    </RecruiterLayout>
   );
 }
 

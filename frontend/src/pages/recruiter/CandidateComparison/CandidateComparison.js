@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { logout } from '../../../services/authService';
-import { getJobs } from '../../../services/jobService';
+import React, { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
+import RecruiterLayout from '../../../components/RecruiterLayout/RecruiterLayout';
+import { getMyJobs } from '../../../services/jobService';
+import { updateApplicationStatus } from '../../../services/recruiterService';
 import './CandidateComparison.css';
 
 const API_BASE_URL = 'http://127.0.0.1:8000';
@@ -11,10 +12,8 @@ const API_BASE_URL = 'http://127.0.0.1:8000';
  * Allows recruiters to compare two candidates who applied for the same job
  */
 function CandidateComparison() {
-  const navigate = useNavigate();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
-
+  const location = useLocation();
+  const initialSelectionApplied = useRef(false);
   // State
   const [jobs, setJobs] = useState([]);
   const [selectedJobId, setSelectedJobId] = useState(null);
@@ -24,19 +23,8 @@ function CandidateComparison() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [loadingApplicants, setLoadingApplicants] = useState(false);
-
-  const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
-  const toggleProfileDropdown = () => setProfileDropdownOpen(!profileDropdownOpen);
-
-  const handleLogout = async () => {
-    try {
-      await logout();
-      navigate('/', { replace: true });
-    } catch (error) {
-      console.error('Logout error:', error);
-      navigate('/', { replace: true });
-    }
-  };
+  const [updatingApplicationId, setUpdatingApplicationId] = useState(null);
+  const [statusMessage, setStatusMessage] = useState('');
 
   // Fetch jobs on component mount
   useEffect(() => {
@@ -49,17 +37,20 @@ function CandidateComparison() {
     console.log('[CandidateComparison] API will call:', 'http://127.0.0.1:8000/api/jobs/');
     
     try {
-      const result = await getJobs();
+      const result = await getMyJobs();
+      const activeOrClosedJobs = (result.data || []).filter(
+        j => (j.status || 'active').toLowerCase() !== 'deleted'
+      );
       console.log('[CandidateComparison] Raw result from getJobs():', result);
-      console.log('[CandidateComparison] result.data:', result.data);
-      console.log('[CandidateComparison] Number of jobs:', result.data?.length);
+      console.log('[CandidateComparison] result.data:', activeOrClosedJobs);
+      console.log('[CandidateComparison] Number of jobs:', activeOrClosedJobs.length);
       
-      setJobs(result.data || []);
+      setJobs(activeOrClosedJobs);
       
-      if (result.data && result.data.length === 0) {
+      if (activeOrClosedJobs.length === 0) {
         setError('No jobs available. Please create a job first.');
       } else {
-        console.log('[CandidateComparison] Successfully loaded', result.data?.length, 'jobs');
+        console.log('[CandidateComparison] Successfully loaded', activeOrClosedJobs.length, 'jobs');
       }
     } catch (err) {
       console.error('[CandidateComparison] ERROR in fetchJobs:');
@@ -74,11 +65,12 @@ function CandidateComparison() {
   };
 
   // Fetch applicants when job is selected
-  const handleJobSelect = async (jobId) => {
+  const handleJobSelect = async (jobId, initialApplicationIds = []) => {
     setSelectedJobId(jobId);
     setSelectedApplicants([]);
     setComparisonResult(null);
     setError(null);
+    setStatusMessage('');
     
     if (!jobId) {
       setApplicants([]);
@@ -87,7 +79,7 @@ function CandidateComparison() {
 
     setLoadingApplicants(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('authToken') || localStorage.getItem('token');
       const response = await fetch(
         `${API_BASE_URL}/api/applicants/job/${jobId}?include_explanation=true`,
         {
@@ -101,6 +93,12 @@ function CandidateComparison() {
         if (response.status === 404) {
           setApplicants([]);
           setError('No applicants found for this job');
+          return;
+        }
+        if (response.status === 403) {
+          const errData = await response.json().catch(() => ({}));
+          setApplicants([]);
+          setError(errData.detail || 'You can only view applicants for jobs you created.');
           return;
         }
         throw new Error('Failed to fetch applicants');
@@ -139,7 +137,20 @@ function CandidateComparison() {
         })
       );
 
-      setApplicants(applicantsWithNames);
+      const rankedApplicants = applicantsWithNames
+        .sort((a, b) =>
+          Number(b.match_score || 0) - Number(a.match_score || 0) ||
+          Number(a.application_id) - Number(b.application_id)
+        )
+        .map((applicant, index) => ({ ...applicant, rank: index + 1 }));
+      setApplicants(rankedApplicants);
+      setSelectedApplicants(
+        initialApplicationIds
+          .filter(applicationId =>
+            rankedApplicants.some(applicant => applicant.application_id === applicationId)
+          )
+          .slice(0, 2)
+      );
     } catch (err) {
       setError('Failed to load applicants');
       console.error(err);
@@ -147,6 +158,23 @@ function CandidateComparison() {
       setLoadingApplicants(false);
     }
   };
+
+  useEffect(() => {
+    const transferredSelection = location.state;
+    if (
+      jobs.length > 0 &&
+      transferredSelection?.jobId &&
+      !initialSelectionApplied.current
+    ) {
+      initialSelectionApplied.current = true;
+      handleJobSelect(
+        Number(transferredSelection.jobId),
+        Array.isArray(transferredSelection.applicationIds)
+          ? transferredSelection.applicationIds
+          : []
+      );
+    }
+  }, [jobs, location.state]);
 
   // Handle applicant selection
   const handleApplicantToggle = (applicationId) => {
@@ -169,7 +197,7 @@ function CandidateComparison() {
     setError(null);
     
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('authToken') || localStorage.getItem('token');
       const response = await fetch(`${API_BASE_URL}/api/comparison/compare`, {
         method: 'POST',
         headers: {
@@ -197,110 +225,49 @@ function CandidateComparison() {
     }
   };
 
+  const handleStatusUpdate = async (candidate, status) => {
+    const action = status === 'shortlisted' ? 'shortlist' : 'reject';
+    if (!window.confirm(`${action === 'shortlist' ? 'Shortlist' : 'Reject'} ${candidate.name}?`)) {
+      return;
+    }
+
+    setError(null);
+    setStatusMessage('');
+    setUpdatingApplicationId(candidate.application_id);
+
+    try {
+      const result = await updateApplicationStatus(candidate.application_id, status);
+      const updatedStatus = result.data.status;
+      setComparisonResult(previous => ({
+        ...previous,
+        candidate_a: previous.candidate_a.application_id === candidate.application_id
+          ? { ...previous.candidate_a, status: updatedStatus }
+          : previous.candidate_a,
+        candidate_b: previous.candidate_b.application_id === candidate.application_id
+          ? { ...previous.candidate_b, status: updatedStatus }
+          : previous.candidate_b
+      }));
+      setApplicants(previous => previous.map(applicant =>
+        applicant.application_id === candidate.application_id
+          ? { ...applicant, status: updatedStatus }
+          : applicant
+      ));
+      setStatusMessage(`${candidate.name} was ${updatedStatus}.`);
+    } catch (err) {
+      setError(err.message || `Failed to ${action} candidate`);
+    } finally {
+      setUpdatingApplicationId(null);
+    }
+  };
+
   return (
-    <div className="dashboard-layout">
-      {/* Sidebar */}
-      <aside className={`dashboard-sidebar ${sidebarOpen ? 'open' : ''}`}>
-        <div className="sidebar-header">
-          <div className="sidebar-logo">
-            <svg className="logo-icon" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="url(#sidebarGradient1)" />
-              <path d="M2 17L12 22L22 17V12L12 17L2 12V17Z" fill="url(#sidebarGradient2)" />
-              <defs>
-                <linearGradient id="sidebarGradient1" x1="2" y1="2" x2="22" y2="12" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#4F46E5" />
-                  <stop offset="1" stopColor="#7C3AED" />
-                </linearGradient>
-                <linearGradient id="sidebarGradient2" x1="2" y1="12" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#06B6D4" />
-                  <stop offset="1" stopColor="#7C3AED" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <span className="logo-text">AI Resume Screening</span>
-          </div>
-        </div>
-
-        <nav className="sidebar-nav">
-          <a href="/dashboard" className="nav-item">
-            <span className="nav-icon">🏠</span>
-            <span className="nav-text">Dashboard</span>
-          </a>
-          <a href="/job-description" className="nav-item">
-            <span className="nav-icon">📋</span>
-            <span className="nav-text">Job Descriptions</span>
-          </a>
-          <a href="/candidate-ranking" className="nav-item">
-            <span className="nav-icon">👥</span>
-            <span className="nav-text">Candidates</span>
-          </a>
-          <a href="/resume-comparison" className="nav-item active">
-            <span className="nav-icon">⚖️</span>
-            <span className="nav-text">Candidate Comparison</span>
-          </a>
-          <a href="/analytics" className="nav-item">
-            <span className="nav-icon">📊</span>
-            <span className="nav-text">Analytics</span>
-          </a>
-          <a href="/settings" className="nav-item">
-            <span className="nav-icon">⚙</span>
-            <span className="nav-text">Settings</span>
-          </a>
-          <button onClick={handleLogout} className="nav-item logout-btn">
-            <span className="nav-icon">🚪</span>
-            <span className="nav-text">Logout</span>
-          </button>
-        </nav>
-
-        <div className="sidebar-footer">
-          <p>AI Resume Screening</p>
-          <p className="version">Version 1.0</p>
-        </div>
-      </aside>
-
-      {/* Main Content */}
-      <div className="dashboard-main">
-        {/* Top Navigation */}
-        <header className="dashboard-topnav">
-          <div className="topnav-container">
-            <button className="hamburger-btn" onClick={toggleSidebar}>
-              <span></span>
-              <span></span>
-              <span></span>
-            </button>
-
-            <div className="topnav-left">
-              <h2 className="topnav-title">Candidate Comparison</h2>
-            </div>
-
-            <div className="topnav-right">
-              <button className="topnav-icon-btn" title="Notifications">🔔</button>
-              <button className="topnav-icon-btn" title="Messages">💬</button>
-              <div className="profile-dropdown-container">
-                <button className="profile-btn" onClick={toggleProfileDropdown}>
-                  <div className="profile-avatar">RH</div>
-                  <span className="profile-name">Recruiter</span>
-                  <span className="dropdown-arrow">▼</span>
-                </button>
-                {profileDropdownOpen && (
-                  <div className="profile-dropdown">
-                    <a href="/recruiter-profile" className="dropdown-item">My Profile</a>
-                    <button onClick={handleLogout} className="dropdown-item">Logout</button>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </header>
-
-        {/* Content */}
-        <div className="dashboard-content">
-          <div className="content-header">
-            <h1 className="page-heading">Candidate Comparison</h1>
-            <p className="page-subheading">
-              Compare applicants for the same job and make a faster, informed screening decision.
-            </p>
-          </div>
+    <RecruiterLayout>
+      <div className="content-header">
+        <h1 className="page-heading">Candidate Comparison</h1>
+        <p className="page-subheading">
+          Compare applicants for the same job and make a faster, informed screening decision.
+        </p>
+      </div>
 
           {/* Job Selection */}
           <div className="comparison-card">
@@ -337,32 +304,57 @@ function CandidateComparison() {
               </p>
               
               <div className="applicants-grid">
-                {applicants.map(applicant => (
-                  <div 
-                    key={applicant.application_id}
-                    className={`applicant-card ${selectedApplicants.includes(applicant.application_id) ? 'selected' : ''}`}
-                    onClick={() => handleApplicantToggle(applicant.application_id)}
-                  >
-                    <div className="applicant-checkbox">
-                      <input 
-                        type="checkbox"
-                        checked={selectedApplicants.includes(applicant.application_id)}
-                        onChange={() => {}}
-                      />
-                    </div>
-                    <div className="applicant-info">
-                      <h4>{applicant.candidate_name}</h4>
-                      <p className="applicant-meta">Application ID: {applicant.application_id}</p>
-                      <div className="applicant-scores">
-                        <span className="score-badge">Match: {applicant.match_score}%</span>
-                        <span className="score-badge">ATS: {applicant.ats_score}%</span>
-                        <span className={`status-badge status-${applicant.status}`}>
-                          {applicant.status}
-                        </span>
+                {applicants.map(applicant => {
+                  const explanation = applicant.explanation || {};
+                  return (
+                    <div
+                      key={applicant.application_id}
+                      className={`applicant-card ${selectedApplicants.includes(applicant.application_id) ? 'selected' : ''}`}
+                      onClick={() => handleApplicantToggle(applicant.application_id)}
+                    >
+                      <div className="applicant-checkbox">
+                        <input
+                          type="checkbox"
+                          checked={selectedApplicants.includes(applicant.application_id)}
+                          onChange={() => handleApplicantToggle(applicant.application_id)}
+                          onClick={(event) => event.stopPropagation()}
+                          aria-label={`Select ${applicant.candidate_name} for comparison`}
+                        />
+                      </div>
+                      <div className="applicant-info">
+                        <div className="applicant-rank">Rank #{applicant.rank}</div>
+                        <h4>{applicant.candidate_name}</h4>
+                        <p className="applicant-meta">
+                          Candidate ID: {applicant.candidate_id} · Application ID: {applicant.application_id}
+                        </p>
+                        <p className="applicant-meta">Resume ID: {applicant.resume_id}</p>
+                        <div className="applicant-scores">
+                          <span className="score-badge">Match: {applicant.match_score}%</span>
+                          <span className="score-badge">ATS: {applicant.ats_score}%</span>
+                          <span className="comparison-status">{applicant.status}</span>
+                        </div>
+                        <div className="ranked-applicant-details">
+                          <p>
+                            <strong>Matching skills:</strong>{' '}
+                            {explanation.matching_skills?.join(', ') || 'None recorded'}
+                          </p>
+                          <p>
+                            <strong>Missing skills:</strong>{' '}
+                            {explanation.missing_skills?.join(', ') || 'None recorded'}
+                          </p>
+                          <p>
+                            <strong>Strengths:</strong>{' '}
+                            {explanation.strengths?.join(' • ') || 'None recorded'}
+                          </p>
+                          <p>
+                            <strong>AI recommendation:</strong>{' '}
+                            {explanation.recommendation || 'None recorded'}
+                          </p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="compare-action">
@@ -389,11 +381,19 @@ function CandidateComparison() {
             <div className="comparison-result">
               <h2 className="result-title">AI-Assisted Candidate Comparison</h2>
               <p className="result-subtitle">Job: {comparisonResult.job_title}</p>
+              {statusMessage && (
+                <div className="decision-success" role="status">{statusMessage}</div>
+              )}
 
               <div className="comparison-grid">
                 {/* Candidate A */}
                 <div className="candidate-column">
                   <h3 className="candidate-name">{comparisonResult.candidate_a.name}</h3>
+                  <p className="compared-candidate-rank">
+                    Rank #{applicants.find(applicant =>
+                      applicant.application_id === comparisonResult.candidate_a.application_id
+                    )?.rank || '—'}
+                  </p>
                   
                   <div className="score-section">
                     <div className="score-item">
@@ -458,11 +458,42 @@ function CandidateComparison() {
                       <p>AI explanation is not available for this application.</p>
                     </div>
                   )}
+                  <div className="candidate-decision-actions">
+                    <button
+                      className="btn-decision shortlist"
+                      onClick={() => handleStatusUpdate(comparisonResult.candidate_a, 'shortlisted')}
+                      disabled={
+                        updatingApplicationId === comparisonResult.candidate_a.application_id ||
+                        comparisonResult.candidate_a.status === 'shortlisted'
+                      }
+                    >
+                      {updatingApplicationId === comparisonResult.candidate_a.application_id
+                        ? 'Saving...'
+                        : comparisonResult.candidate_a.status === 'shortlisted'
+                          ? 'Shortlisted'
+                          : 'Shortlist'}
+                    </button>
+                    <button
+                      className="btn-decision reject"
+                      onClick={() => handleStatusUpdate(comparisonResult.candidate_a, 'rejected')}
+                      disabled={
+                        updatingApplicationId === comparisonResult.candidate_a.application_id ||
+                        comparisonResult.candidate_a.status === 'rejected'
+                      }
+                    >
+                      {comparisonResult.candidate_a.status === 'rejected' ? 'Rejected' : 'Reject'}
+                    </button>
+                  </div>
                 </div>
 
                 {/* Candidate B */}
                 <div className="candidate-column">
                   <h3 className="candidate-name">{comparisonResult.candidate_b.name}</h3>
+                  <p className="compared-candidate-rank">
+                    Rank #{applicants.find(applicant =>
+                      applicant.application_id === comparisonResult.candidate_b.application_id
+                    )?.rank || '—'}
+                  </p>
                   
                   <div className="score-section">
                     <div className="score-item">
@@ -527,6 +558,32 @@ function CandidateComparison() {
                       <p>AI explanation is not available for this application.</p>
                     </div>
                   )}
+                  <div className="candidate-decision-actions">
+                    <button
+                      className="btn-decision shortlist"
+                      onClick={() => handleStatusUpdate(comparisonResult.candidate_b, 'shortlisted')}
+                      disabled={
+                        updatingApplicationId === comparisonResult.candidate_b.application_id ||
+                        comparisonResult.candidate_b.status === 'shortlisted'
+                      }
+                    >
+                      {updatingApplicationId === comparisonResult.candidate_b.application_id
+                        ? 'Saving...'
+                        : comparisonResult.candidate_b.status === 'shortlisted'
+                          ? 'Shortlisted'
+                          : 'Shortlist'}
+                    </button>
+                    <button
+                      className="btn-decision reject"
+                      onClick={() => handleStatusUpdate(comparisonResult.candidate_b, 'rejected')}
+                      disabled={
+                        updatingApplicationId === comparisonResult.candidate_b.application_id ||
+                        comparisonResult.candidate_b.status === 'rejected'
+                      }
+                    >
+                      {comparisonResult.candidate_b.status === 'rejected' ? 'Rejected' : 'Reject'}
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -550,11 +607,7 @@ function CandidateComparison() {
               </div>
             </div>
           )}
-        </div>
-      </div>
-
-      {sidebarOpen && <div className="sidebar-overlay" onClick={toggleSidebar}></div>}
-    </div>
+    </RecruiterLayout>
   );
 }
 

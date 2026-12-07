@@ -1,8 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database.database import get_db
 from app.models.application import Application
+from app.models.job import Job
+from app.models.user import User
+from app.core.deps import require_role
 
 router = APIRouter()
 
@@ -11,12 +14,25 @@ router = APIRouter()
 def rank_candidates(
     job_id: int,
     include_explanation: bool = False,
+    current_user: User = Depends(require_role("recruiter", "admin")),
     db: Session = Depends(get_db)
 ):
     """
-    Rank candidates for a specific job by match score.
+    Rank candidates for a specific job created by the current recruiter.
     Set include_explanation=true to include AI explanations in the response.
     """
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if not job:
+        raise HTTPException(
+            status_code=404,
+            detail="Job not found"
+        )
+
+    if current_user.role.lower() != "admin" and job.recruiter_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied. You can only rank candidates for jobs you created."
+        )
 
     applications = db.query(Application).filter(
         Application.job_id == job_id

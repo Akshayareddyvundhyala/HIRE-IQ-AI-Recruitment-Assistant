@@ -99,11 +99,64 @@ function Login() {
   };
 
   /**
-   * Handle Google login (UI only)
+   * Handle Google login
    */
   const handleGoogleLogin = () => {
-    console.log('Google login clicked (UI only)');
-    // In production, this would integrate with Google OAuth
+    // Initialize Google OAuth with authorization code flow
+    const GOOGLE_CLIENT_ID = '905042421084-ov81lkoqng33e2s4knrvlqi4ng5qg1ut.apps.googleusercontent.com';
+    const REDIRECT_URI = 'http://localhost:5174/auth/google/callback';
+    
+    const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
+      `client_id=${GOOGLE_CLIENT_ID}&` +
+      `redirect_uri=${encodeURIComponent(REDIRECT_URI)}&` +
+      `response_type=code&` +
+      `scope=openid%20email%20profile&` +
+      `access_type=offline&` +
+      `prompt=select_account`;
+    
+    // Redirect to Google OAuth
+    window.location.href = googleAuthUrl;
+  };
+
+  /**
+   * Handle Google OAuth callback
+   */
+  const handleGoogleCallback = async (googleToken) => {
+    setLoading(true);
+    setApiError('');
+    
+    try {
+      const response = await fetch('http://127.0.0.1:8000/api/auth/google', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ google_token: googleToken }),
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok) {
+        // Save token and user data
+        localStorage.setItem('token', data.access_token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        
+        // Navigate based on role
+        const user = data.user;
+        if (user.role === 'recruiter') {
+          navigate('/dashboard', { replace: true });
+        } else {
+          navigate('/resume-analysis', { replace: true });
+        }
+      } else {
+        setApiError(data.detail || 'Google login failed');
+      }
+    } catch (error) {
+      console.error('Google login error:', error);
+      setApiError('Failed to connect with Google. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -147,7 +200,7 @@ function Login() {
             <div className="auth-header">
               <h1 className="auth-title">Welcome Back</h1>
               <p className="auth-subtitle">
-                Login to continue using AI Resume Screening
+                Login to continue using HIRE-IQ
               </p>
             </div>
 
@@ -216,7 +269,7 @@ function Login() {
                   />
                   <span>Remember me</span>
                 </label>
-                <Link to="/contact" className="forgot-password">
+                <Link to="/forgot-password" className="forgot-password">
                   Forgot Password?
                 </Link>
               </div>

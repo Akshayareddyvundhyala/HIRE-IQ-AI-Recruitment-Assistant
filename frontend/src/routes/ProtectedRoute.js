@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
+import { isTokenExpired } from '../services/authService';
 
 /**
  * Protected Route Component
@@ -11,11 +12,20 @@ import { useEffect } from 'react';
 function ProtectedRoute({ children, allowedRoles = [] }) {
   const location = useLocation();
 
-  // Check if user is logged in
+  // Check if user is logged in with a valid (non-expired) token
   const getUserFromStorage = () => {
     try {
       const user = JSON.parse(localStorage.getItem('user') || '{}');
-      return user && user.email ? user : null;
+      const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+      if (!user || !user.email || !token || isTokenExpired(token)) {
+        if (token && isTokenExpired(token)) {
+          localStorage.removeItem('authToken');
+          localStorage.removeItem('token');
+          localStorage.removeItem('user');
+        }
+        return null;
+      }
+      return user;
     } catch (error) {
       console.error('Error parsing user from localStorage:', error);
       return null;

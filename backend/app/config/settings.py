@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     # Security
     SECRET_KEY: str = "your-secret-key-here-change-in-production"
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 10080  # 7 days
     
     # CORS
     CORS_ORIGINS: list = ["http://localhost:5173"]
@@ -32,6 +32,18 @@ class Settings(BaseSettings):
     
     # AI/ML
     AI_MODEL_PATH: Optional[str] = None
+    
+    # Email/SMTP Configuration
+    SMTP_SERVER: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    FROM_EMAIL: str = "noreply@airesumescreen.com"
+    FROM_NAME: str = "AI Resume Screening"
+    
+    # Google OAuth Configuration
+    GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_CLIENT_SECRET: str = ""
     
     class Config:
         env_file = ".env"

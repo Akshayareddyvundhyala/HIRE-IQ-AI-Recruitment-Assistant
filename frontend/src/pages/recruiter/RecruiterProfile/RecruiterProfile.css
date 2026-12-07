@@ -33,131 +33,137 @@
 }
 
 /* Profile Header */
-.recruiter-profile-header {
+.recruiter-profile-page .recruiter-profile-header {
   background: white;
   border-radius: 20px;
   overflow: hidden;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
   margin-bottom: 2rem;
 }
 
-.profile-header-gradient {
-  height: 120px;
-  background: linear-gradient(135deg, #10B981 0%, #059669 50%, #047857 100%);
+.recruiter-profile-page .profile-header-gradient {
+  height: 8px;
+  background: linear-gradient(90deg, #4F46E5 0%, #6366F1 100%);
 }
 
-.profile-header-content {
-  padding: 0 2rem 2rem;
+.recruiter-profile-page .profile-header-content {
+  padding: 1.75rem 2rem;
   display: flex;
   flex-wrap: wrap;
-  gap: 2rem;
-  align-items: flex-start;
-  margin-top: -60px;
+  gap: 1.5rem;
+  align-items: center;
+  margin-top: 0;
 }
 
-.profile-avatar-section {
+.recruiter-profile-page .profile-avatar-section {
   flex-shrink: 0;
 }
 
-.profile-avatar-large {
-  width: 120px;
-  height: 120px;
+.recruiter-profile-page .profile-avatar-large {
+  width: 88px;
+  height: 88px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  background: linear-gradient(135deg, #4F46E5 0%, #6366F1 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
-  font-size: 2.5rem;
-  font-weight: 700;
-  border: 5px solid white;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.profile-info-section {
-  flex: 1;
-  min-width: 250px;
-}
-
-.profile-name {
   font-size: 2rem;
   font-weight: 700;
+  border: 3px solid #EEF2FF;
+  box-shadow: 0 2px 10px rgba(79, 70, 229, 0.18);
+}
+
+.recruiter-profile-page .profile-info-section {
+  flex: 1;
+  min-width: 240px;
+}
+
+.recruiter-profile-page .profile-name {
+  font-size: 1.75rem;
+  font-weight: 700;
   color: #1F2937;
-  margin: 0 0 0.5rem 0;
+  margin: 0 0 0.35rem 0;
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
 }
 
-.profile-email {
+.recruiter-profile-page .profile-email {
   color: #6B7280;
-  font-size: 1rem;
-  margin: 0 0 0.75rem 0;
+  font-size: 0.95rem;
+  margin: 0 0 0.65rem 0;
 }
 
-.profile-role-badge {
+.recruiter-profile-page .profile-role-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background: linear-gradient(135deg, #D1FAE5 0%, #A7F3D0 100%);
-  border: 1px solid #6EE7B7;
-  border-radius: 12px;
-  color: #047857;
+  gap: 0.45rem;
+  padding: 0.35rem 0.9rem;
+  background: #EEF2FF;
+  border: 1px solid #C7D2FE;
+  border-radius: 999px;
+  color: #4338CA;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
 }
 
-.role-icon {
-  font-size: 1rem;
+.recruiter-profile-page .role-icon {
+  font-size: 0.95rem;
 }
 
-.profile-actions {
+.recruiter-profile-page .profile-actions {
   margin-left: auto;
 }
 
-.btn-edit-profile {
-  padding: 0.75rem 1.5rem;
-  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
-  color: white;
-  border: none;
-  border-radius: 12px;
-  font-size: 1rem;
+.recruiter-profile-page .btn-edit-profile {
+  padding: 0.6rem 1.25rem;
+  background: #F5F7FF;
+  color: #4338CA;
+  border: 1px solid #C7D2FE;
+  border-radius: 10px;
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);
+  transition: all 0.2s ease;
+  box-shadow: none;
 }
 
-.btn-edit-profile:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+.recruiter-profile-page .btn-edit-profile:hover {
+  background: #EEF2FF;
+  border-color: #818CF8;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.12);
 }
 
-.edit-buttons {
+.recruiter-profile-page .edit-buttons {
   display: flex;
   gap: 0.75rem;
 }
 
-.btn-save {
-  padding: 0.75rem 1.5rem;
-  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+.recruiter-profile-page .btn-save {
+  padding: 0.6rem 1.25rem;
+  background: #4F46E5;
   color: white;
   border: none;
-  border-radius: 12px;
-  font-size: 1rem;
+  border-radius: 10px;
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.2);
 }
 
-.btn-save:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+.recruiter-profile-page .btn-save:hover {
+  background: #4338CA;
+  transform: translateY(-1px);
 }
 
 .btn-cancel {
@@ -441,24 +447,24 @@
     padding: 1rem;
   }
 
-  .profile-header-content {
+  .recruiter-profile-page .profile-header-content {
     flex-direction: column;
     align-items: center;
     text-align: center;
   }
 
-  .profile-actions {
+  .recruiter-profile-page .profile-actions {
     margin-left: 0;
     width: 100%;
   }
 
-  .btn-edit-profile,
-  .edit-buttons {
+  .recruiter-profile-page .btn-edit-profile,
+  .recruiter-profile-page .edit-buttons {
     width: 100%;
     justify-content: center;
   }
 
-  .profile-name {
+  .recruiter-profile-page .profile-name {
     font-size: 1.5rem;
   }
 

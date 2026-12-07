@@ -30,6 +30,7 @@ export const login = async (email, password) => {
 
     // Store real JWT in localStorage
     localStorage.setItem('authToken', access_token);
+    localStorage.setItem('token', access_token);
     localStorage.setItem('user', JSON.stringify(user));
 
     return {
@@ -88,6 +89,7 @@ export const logout = () => {
   return new Promise((resolve) => {
     setTimeout(() => {
       localStorage.removeItem('authToken');
+      localStorage.removeItem('token');
       localStorage.removeItem('user');
 
       // Prevent Back/Forward from restoring protected pages
@@ -98,13 +100,27 @@ export const logout = () => {
   });
 };
 
+export const isTokenExpired = (token) => {
+  if (!token) return true;
+  try {
+    const base64Url = token.split('.')[1];
+    if (!base64Url) return true;
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(atob(base64));
+    if (!payload.exp) return false;
+    return payload.exp * 1000 < Date.now();
+  } catch {
+    return true;
+  }
+};
+
 /**
  * Get current user from localStorage
  */
 export const getCurrentUser = () => {
   const userStr = localStorage.getItem('user');
-  const token = localStorage.getItem('authToken');
-  if (userStr && token) {
+  const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+  if (userStr && token && !isTokenExpired(token)) {
     return JSON.parse(userStr);
   }
   return null;
@@ -114,7 +130,8 @@ export const getCurrentUser = () => {
  * Check if user has a stored auth token
  */
 export const isAuthenticated = () => {
-  return !!localStorage.getItem('authToken');
+  const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+  return !!token && !isTokenExpired(token);
 };
 
 /**
@@ -133,6 +150,7 @@ export const verifyToken = async () => {
     if (!response.ok) {
       // Token expired or invalid — clear storage
       localStorage.removeItem('authToken');
+      localStorage.removeItem('token');
       localStorage.removeItem('user');
       return null;
     }

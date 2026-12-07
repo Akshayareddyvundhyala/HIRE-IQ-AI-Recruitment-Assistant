@@ -6,7 +6,7 @@
 /* Page Container */
 .resume-analysis-page {
   padding: 2rem;
-  background: linear-gradient(135deg, #F5F7FB 0%, #E8EEFF 50%, #F0F9FF 100%);
+  background: linear-gradient(90deg, #EDE9FE 0%, #DBEAFE 100%);
   min-height: 100vh;
   animation: fadeIn 0.6s ease;
 }

@@ -89,6 +89,19 @@
 
 .applicant-info {
   flex: 1;
+  min-width: 0;
+}
+
+.applicant-rank {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4f46e5;
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 
 .applicant-info h4 {
@@ -108,6 +121,37 @@
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.comparison-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.ranked-applicant-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  color: #475569;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ranked-applicant-details p {
+  margin: 0;
+}
+
+.ranked-applicant-details strong {
+  color: #1e293b;
 }
 
 .score-badge {
@@ -130,8 +174,7 @@
 }
 
 .status-applied {
-  background: #dbeafe;
-  color: #1e40af;
+  display: none; /* Hidden - status removed */
 }
 
 .status-shortlisted {
@@ -247,6 +290,14 @@
   font-weight: 700;
   color: #7c3aed;
   margin-bottom: 20px;
+  text-align: center;
+}
+
+.compared-candidate-rank {
+  margin: -12px 0 16px;
+  color: #6366f1;
+  font-size: 0.9rem;
+  font-weight: 700;
   text-align: center;
 }
 
@@ -407,6 +458,56 @@
   font-style: italic;
 }
 
+.candidate-decision-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.btn-decision {
+  flex: 1;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.btn-decision:hover:not(:disabled) {
+  filter: brightness(0.95);
+  transform: translateY(-1px);
+}
+
+.btn-decision:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.btn-decision.shortlist {
+  background: #059669;
+}
+
+.btn-decision.reject {
+  background: #dc2626;
+}
+
+.decision-success {
+  margin: 0 auto 20px;
+  padding: 12px 16px;
+  max-width: 700px;
+  border: 1px solid #a7f3d0;
+  border-radius: 8px;
+  background: #ecfdf5;
+  color: #065f46;
+  font-weight: 600;
+  text-align: center;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .comparison-grid {
@@ -415,5 +516,9 @@
   
   .applicants-grid {
     grid-template-columns: 1fr;
+  }
+
+  .candidate-decision-actions {
+    flex-direction: column;
   }
 }

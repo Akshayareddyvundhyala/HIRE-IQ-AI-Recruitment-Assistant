@@ -132,7 +132,7 @@ function Settings() {
                 </linearGradient>
               </defs>
             </svg>
-            <span className="logo-text">AI Resume Screening</span>
+            <span className="logo-text">HIRE-IQ</span>
           </div>
         </div>
 
@@ -145,17 +145,13 @@ function Settings() {
             <span className="nav-icon">📋</span>
             <span className="nav-text">Job Descriptions</span>
           </Link>
-          <Link to="/candidate-ranking" className="nav-item">
-            <span className="nav-icon">👥</span>
-            <span className="nav-text">Candidates</span>
+          <Link to="/jobs" className="nav-item">
+            <span className="nav-icon">💼</span>
+            <span className="nav-text">Jobs</span>
           </Link>
           <Link to="/resume-comparison" className="nav-item">
             <span className="nav-icon">⚖️</span>
             <span className="nav-text">Candidate Comparison</span>
-          </Link>
-          <Link to="/analytics" className="nav-item">
-            <span className="nav-icon">📊</span>
-            <span className="nav-text">Analytics</span>
           </Link>
           <Link to="/settings" className="nav-item active">
             <span className="nav-icon">⚙</span>
@@ -168,7 +164,7 @@ function Settings() {
         </nav>
 
         <div className="sidebar-footer">
-          <p>AI Resume Screening</p>
+          <p>HIRE-IQ</p>
           <p className="version">Version 1.0</p>
         </div>
       </aside>

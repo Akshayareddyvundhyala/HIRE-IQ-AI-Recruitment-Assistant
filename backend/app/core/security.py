@@ -5,19 +5,20 @@ Never call verify_password with a bcrypt hash as the plain_password argument.
 
 from datetime import datetime, timedelta, timezone
 from typing import Optional
+import bcrypt
 
 from jose import JWTError, jwt
-from passlib.context import CryptContext
 
 from app.config.settings import settings
 
-# Bcrypt context — auto upgrades rounds on next login
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
 
 def hash_password(plain_password: str) -> str:
-    """Hash a plaintext password using bcrypt."""
-    return pwd_context.hash(plain_password)
+    """Hash a plaintext password using bcrypt. Truncates to 72 bytes if necessary."""
+    # Bcrypt has a 72-byte limit, so truncate if needed
+    password_bytes = plain_password.encode('utf-8')[:72]
+    salt = bcrypt.gensalt()
+    hashed = bcrypt.hashpw(password_bytes, salt)
+    return hashed.decode('utf-8')
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -27,7 +28,10 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     when the stored value is not a valid bcrypt hash.
     """
     try:
-        return pwd_context.verify(plain_password, hashed_password)
+        # Truncate to 72 bytes to match hash_password behavior
+        password_bytes = plain_password.encode('utf-8')[:72]
+        hashed_bytes = hashed_password.encode('utf-8')
+        return bcrypt.checkpw(password_bytes, hashed_bytes)
     except Exception:
         return False
 

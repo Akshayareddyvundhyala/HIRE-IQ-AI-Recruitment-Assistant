@@ -6,15 +6,16 @@ import PublicRoute from './PublicRoute';
 import Home from '../pages/public/Home/Home';
 import Login from '../pages/public/Login/Login';
 import Register from '../pages/public/Register/Register';
-import Contact from '../pages/public/Contact/Contact';
 import NotFound from '../pages/public/NotFound/NotFound';
 import ComponentDemo from '../pages/public/ComponentDemo/ComponentDemo';
+import ForgotPassword from '../pages/public/ForgotPassword/ForgotPassword';
+import GoogleCallback from '../pages/public/GoogleCallback/GoogleCallback';
 
 // Recruiter Pages
 import Dashboard from '../pages/recruiter/Dashboard/Dashboard';
 import JobDescription from '../pages/recruiter/JobDescription/JobDescription';
+import Jobs from '../pages/recruiter/Jobs/Jobs';
 import CandidateRanking from '../pages/recruiter/CandidateRanking/CandidateRanking';
-import Analytics from '../pages/recruiter/Analytics/Analytics';
 import Notifications from '../pages/recruiter/Notifications/Notifications';
 import Search from '../pages/recruiter/Search/Search';
 import RecruiterProfile from '../pages/recruiter/RecruiterProfile/RecruiterProfile';
@@ -60,7 +61,8 @@ function AppRoutes() {
           </PublicRoute>
         } 
       />
-      <Route path="/contact" element={<Contact />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/auth/google/callback" element={<GoogleCallback />} />
       <Route path="/demo" element={<ComponentDemo />} />
 
       {/* Recruiter Routes - Protected */}
@@ -89,18 +91,18 @@ function AppRoutes() {
         } 
       />
       <Route 
-        path="/candidate-ranking" 
+        path="/jobs" 
         element={
           <ProtectedRoute allowedRoles={['recruiter']}>
-            <CandidateRanking />
+            <Jobs />
           </ProtectedRoute>
         } 
       />
       <Route 
-        path="/analytics" 
+        path="/candidate-ranking" 
         element={
           <ProtectedRoute allowedRoles={['recruiter']}>
-            <Analytics />
+            <CandidateRanking />
           </ProtectedRoute>
         } 
       />

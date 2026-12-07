@@ -305,7 +305,7 @@ function Register() {
                   />
                   <span>
                     I agree to the{' '}
-                    <Link to="/contact" className="inline-link">
+                    <Link to="/" className="inline-link">
                       Terms & Conditions
                     </Link>
                   </span>

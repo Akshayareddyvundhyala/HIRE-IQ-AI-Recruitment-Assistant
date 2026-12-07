@@ -4,7 +4,23 @@ import Navbar from './components/Navbar/Navbar';
 
 function ConditionalNavbar() {
   const location = useLocation();
-  const isDashboardPage = location.pathname === '/dashboard';
+  
+  // Hide navbar for all authenticated dashboard pages
+  const dashboardRoutes = [
+    '/dashboard',
+    '/job-description',
+    '/jobs',
+    '/resume-comparison',
+    '/settings',
+    '/recruiter-profile',
+    '/candidate-ranking',
+    '/notifications',
+    '/search',
+    '/admin',
+    '/admin/settings'
+  ];
+  
+  const isDashboardPage = dashboardRoutes.some(route => location.pathname.startsWith(route));
   
   if (isDashboardPage) return null;
   return <Navbar />;

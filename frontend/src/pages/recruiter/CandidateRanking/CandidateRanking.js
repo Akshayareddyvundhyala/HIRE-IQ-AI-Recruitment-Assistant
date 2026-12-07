@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { getJobs } from '../../../services/jobService';
-import { getJobApplicants, updateApplicationStatus } from '../../../services/recruiterService';
+import { useNavigate } from 'react-router-dom';
+import { getMyJobs } from '../../../services/jobService';
+import { getRankedCandidates } from '../../../services/recruiterService';
 import { getApplicationExplanation } from '../../../services/applicationService';
 import ExplanationCard from '../../../components/common/ExplanationCard/ExplanationCard';
 import './CandidateRanking.css';
@@ -10,6 +11,7 @@ import './CandidateRanking.css';
  * Compare candidates based on AI Resume Analysis and ATS Matching
  */
 function CandidateRanking() {
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState({
     jobRole: 'All',
@@ -22,7 +24,6 @@ function CandidateRanking() {
   });
   const [sortBy, setSortBy] = useState('rank');
   const [selectedCandidates, setSelectedCandidates] = useState([]);
-  const [showComparison, setShowComparison] = useState(false);
   
   // Backend integration states
   const [availableJobs, setAvailableJobs] = useState([]);
@@ -31,7 +32,6 @@ function CandidateRanking() {
   const [loadingJobs, setLoadingJobs] = useState(false);
   const [loadingApplicants, setLoadingApplicants] = useState(false);
   const [error, setError] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
   const [selectedApplicant, setSelectedApplicant] = useState(null);
   const [applicantExplanation, setApplicantExplanation] = useState(null);
   const [loadingExplanation, setLoadingExplanation] = useState(false);
@@ -55,8 +55,10 @@ function CandidateRanking() {
     setLoadingJobs(true);
     setError('');
     try {
-      const result = await getJobs();
-      setAvailableJobs(result.data || []);
+      const result = await getMyJobs();
+      setAvailableJobs(
+        (result.data || []).filter(j => (j.status || 'active').toLowerCase() !== 'deleted')
+      );
     } catch (err) {
       console.error('Failed to load jobs:', err);
       setError('Failed to load jobs: ' + err.message);
@@ -72,37 +74,37 @@ function CandidateRanking() {
     setLoadingApplicants(true);
     setError('');
     try {
-      const result = await getJobApplicants(jobId);
-      setApplicantsData(result.data || []);
+      const result = await getRankedCandidates(jobId, true);
+      const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+      const applicantsWithNames = await Promise.all(
+        (result.data || []).map(async (applicant) => {
+          try {
+            const headers = token ? { Authorization: `Bearer ${token}` } : {};
+            const response = await fetch(
+              `http://127.0.0.1:8000/api/auth/user/${applicant.candidate_id}`,
+              { headers }
+            );
+            if (response.ok) {
+              const candidate = await response.json();
+              return { ...applicant, candidate_name: candidate.name };
+            }
+          } catch (err) {
+            console.error('Failed to fetch candidate name:', err);
+          }
+          return {
+            ...applicant,
+            candidate_name: `Candidate ${applicant.candidate_id}`
+          };
+        })
+      );
+      setApplicantsData(applicantsWithNames);
+      setSelectedCandidates([]);
     } catch (err) {
       console.error('Failed to load applicants:', err);
       setError('Failed to load applicants: ' + err.message);
       setApplicantsData([]);
     } finally {
       setLoadingApplicants(false);
-    }
-  };
-
-  /**
-   * Handle status update (shortlist/reject)
-   */
-  const handleStatusUpdate = async (applicationId, newStatus) => {
-    setError('');
-    setSuccessMessage('');
-    try {
-      await updateApplicationStatus(applicationId, newStatus);
-      setSuccessMessage(`Application ${newStatus} successfully!`);
-      
-      // Refresh applicants list
-      if (selectedJobId) {
-        await loadApplicants(selectedJobId);
-      }
-      
-      // Clear success message after 3 seconds
-      setTimeout(() => setSuccessMessage(''), 3000);
-    } catch (err) {
-      console.error('Failed to update status:', err);
-      setError('Failed to update status: ' + err.message);
     }
   };
 
@@ -209,19 +211,24 @@ function CandidateRanking() {
     { id: 2, candidate: 'Pending Review', type: 'warning', text: 'Several applications pending', icon: '⚠️' }
   ];
 
-  // Top 5 applicants (from real data)
-  const topCandidates = applicantsData.slice(0, 5);
-
   // Filter and sort applicants
   const getFilteredCandidates = () => {
-    return applicantsData.filter(applicant => {
-      const matchesStatus = filters.status === 'All' || applicant.status === filters.status;
-      const matchesScore = applicant.match_score >= filters.minScore;
-      return matchesStatus && matchesScore;
-    });
+    const query = searchQuery.trim().toLowerCase();
+    return [...applicantsData]
+      .filter(applicant => {
+        const matchesStatus = filters.status === 'All' || applicant.status === filters.status;
+        const matchesScore = Number(applicant.match_score) >= filters.minScore;
+        const matchesSearch = !query ||
+          (applicant.candidate_name || '').toLowerCase().includes(query) ||
+          String(applicant.candidate_id).includes(query) ||
+          String(applicant.application_id).includes(query);
+        return matchesStatus && matchesScore && matchesSearch;
+      })
+      .sort((a, b) => (a.rank || 0) - (b.rank || 0));
   };
 
   const filteredCandidates = getFilteredCandidates();
+  const rankedCandidates = filteredCandidates;
 
   // Handle actions
   const handleSearch = () => {
@@ -251,31 +258,18 @@ function CandidateRanking() {
 
   const handleCompare = () => {
     if (selectedCandidates.length === 2) {
-      setShowComparison(true);
-    }
-  };
-
-  const handleShortlist = (applicationId) => {
-    if (window.confirm('Shortlist this candidate?')) {
-      handleStatusUpdate(applicationId, 'shortlisted');
-    }
-  };
-
-  const handleReject = (applicationId) => {
-    if (window.confirm('Are you sure you want to reject this candidate?')) {
-      handleStatusUpdate(applicationId, 'rejected');
+      navigate('/resume-comparison', {
+        state: {
+          jobId: Number(selectedJobId),
+          applicationIds: selectedCandidates
+        }
+      });
     }
   };
 
   const handleView = (applicant) => {
     handleViewExplanation(applicant);
   };
-
-  const getComparisonCandidates = () => {
-    return applicantsData.filter(c => selectedCandidates.includes(c.application_id));
-  };
-
-  const comparisonCandidates = getComparisonCandidates();
 
   return (
     <div className="candidate-ranking-page">
@@ -296,11 +290,6 @@ function CandidateRanking() {
               ⚠ {error}
             </div>
           )}
-          {successMessage && (
-            <div style={{ padding: '12px', marginBottom: '16px', background: '#d4edda', border: '1px solid #c3e6cb', borderRadius: '8px', color: '#155724' }}>
-              ✅ {successMessage}
-            </div>
-          )}
           {loadingJobs ? (
             <div style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
               Loading jobs...
@@ -316,7 +305,10 @@ function CandidateRanking() {
                 <select
                   id="jobSelector"
                   value={selectedJobId}
-                  onChange={(e) => setSelectedJobId(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedCandidates([]);
+                    setSelectedJobId(e.target.value);
+                  }}
                   className="filter-select"
                   style={{ width: '100%', padding: '10px', fontSize: '16px' }}
                 >
@@ -446,10 +438,9 @@ function CandidateRanking() {
                 className="filter-select"
               >
                 <option value="All">All Status</option>
-                <option value="Shortlisted">Shortlisted</option>
-                <option value="Pending">Pending</option>
-                <option value="Interview">Interview</option>
-                <option value="Rejected">Rejected</option>
+                <option value="shortlisted">Shortlisted</option>
+                <option value="applied">Pending</option>
+                <option value="rejected">Rejected</option>
               </select>
             </div>
 
@@ -498,59 +489,57 @@ function CandidateRanking() {
                 <thead>
                   <tr>
                     <th>Rank</th>
-                    <th>App ID</th>
+                      <th>Candidate</th>
                     <th>Candidate ID</th>
+                      <th>App ID</th>
                     <th>Resume ID</th>
                     <th>Match Score</th>
                     <th>ATS Score</th>
                     <th>Status</th>
-                    <th>Actions</th>
+                      <th>Compare</th>
+                      <th>Details</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredCandidates.map((applicant, index) => (
                     <tr key={applicant.application_id}>
-                      <td className="rank-cell">#{index + 1}</td>
-                      <td>{applicant.application_id}</td>
+                        <td className="rank-cell">#{applicant.rank || index + 1}</td>
+                        <td>{applicant.candidate_name}</td>
                       <td>{applicant.candidate_id}</td>
+                        <td>{applicant.application_id}</td>
                       <td>{applicant.resume_id}</td>
                       <td>
-                        <div className="score-badge ai">{applicant.match_score.toFixed(2)}%</div>
+                          <div className="score-badge ai">{Number(applicant.match_score || 0).toFixed(2)}%</div>
                       </td>
                       <td>
-                        <div className="score-badge ats">{applicant.ats_score.toFixed(2)}%</div>
+                          <div className="score-badge ats">{Number(applicant.ats_score || 0).toFixed(2)}%</div>
                       </td>
                       <td>
-                        <span className={`status-badge status-${applicant.status.toLowerCase()}`}>
-                          {applicant.status}
-                        </span>
+                          <span className={`ranked-status status-${applicant.status}`}>
+                            {applicant.status}
+                          </span>
                       </td>
                       <td>
-                        <div className="action-btns">
-                          <button 
-                            className="action-icon view" 
-                            onClick={() => handleView(applicant)} 
-                            title="View"
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${applicant.candidate_name} for comparison`}
+                            checked={selectedCandidates.includes(applicant.application_id)}
+                            onChange={() => handleSelectCandidate(applicant.application_id)}
+                            disabled={
+                              !selectedCandidates.includes(applicant.application_id) &&
+                              selectedCandidates.length >= 2
+                            }
+                          />
+                        </td>
+                        <td>
+                          <button
+                            className="action-icon view"
+                            onClick={() => handleView(applicant)}
+                            title="View candidate details"
+                            aria-label={`View ${applicant.candidate_name} details`}
                           >
                             👁️
                           </button>
-                          <button 
-                            className="action-icon shortlist" 
-                            onClick={() => handleShortlist(applicant.application_id)} 
-                            title="Shortlist"
-                            disabled={applicant.status === 'shortlisted'}
-                          >
-                            ✅
-                          </button>
-                          <button 
-                            className="action-icon reject" 
-                            onClick={() => handleReject(applicant.application_id)} 
-                            title="Reject"
-                            disabled={applicant.status === 'rejected'}
-                          >
-                            ❌
-                          </button>
-                        </div>
                       </td>
                     </tr>
                   ))}
@@ -562,14 +551,15 @@ function CandidateRanking() {
           {/* SECTION 4: Top 5 Candidates */}
           <section className="cr-top-candidates-section">
             <div className="section-header">
-              <h2>Top 5 Applicants by Match Score</h2>
+              <h2>Candidate Details by Rank</h2>
             </div>
             <div className="top-candidates-grid">
-              {topCandidates.map((applicant, index) => (
+              {rankedCandidates.map((applicant, index) => (
                 <div key={applicant.application_id} className="top-candidate-card">
                   <div className="candidate-profile">
-                    <div className="candidate-photo-large">#{index + 1}</div>
-                    <h3>Candidate ID: {applicant.candidate_id}</h3>
+                    <div className="candidate-photo-large">#{applicant.rank || index + 1}</div>
+                    <h3>{applicant.candidate_name}</h3>
+                    <p className="current-role">Candidate ID: {applicant.candidate_id}</p>
                     <p className="current-role">Resume ID: {applicant.resume_id}</p>
                   </div>
                   <div className="candidate-details">
@@ -579,39 +569,45 @@ function CandidateRanking() {
                     </div>
                     <div className="detail-row">
                       <span className="detail-label">Status:</span>
-                      <span className={`status-badge status-${applicant.status.toLowerCase()}`}>
-                        {applicant.status}
-                      </span>
+                      <span className="detail-value">{applicant.status}</span>
                     </div>
                   </div>
                   <div className="candidate-scores">
                     <div className="score-item">
                       <span className="score-label">Match Score</span>
-                      <span className="score-value ai">{applicant.match_score.toFixed(2)}%</span>
+                      <span className="score-value ai">{Number(applicant.match_score || 0).toFixed(2)}%</span>
                     </div>
                     <div className="score-item">
                       <span className="score-label">ATS Score</span>
-                      <span className="score-value ats">{applicant.ats_score.toFixed(2)}%</span>
+                      <span className="score-value ats">{Number(applicant.ats_score || 0).toFixed(2)}%</span>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
-                    <button 
-                      className="btn-view-profile" 
-                      onClick={() => handleShortlist(applicant.application_id)}
-                      disabled={applicant.status === 'shortlisted'}
-                      style={{ flex: 1, opacity: applicant.status === 'shortlisted' ? 0.5 : 1 }}
-                    >
-                      Shortlist
-                    </button>
-                    <button 
-                      className="btn-view-profile" 
-                      onClick={() => handleReject(applicant.application_id)}
-                      disabled={applicant.status === 'rejected'}
-                      style={{ flex: 1, opacity: applicant.status === 'rejected' ? 0.5 : 1, background: '#ef4444' }}
-                    >
-                      Reject
-                    </button>
-                  </div>
+                  {applicant.explanation && (
+                    <div className="ranked-explanation-details">
+                      <div>
+                        <strong>Matching skills</strong>
+                        <p>{applicant.explanation.matching_skills?.join(', ') || 'None recorded'}</p>
+                      </div>
+                      <div>
+                        <strong>Missing skills</strong>
+                        <p>{applicant.explanation.missing_skills?.join(', ') || 'None recorded'}</p>
+                      </div>
+                      <div>
+                        <strong>Strengths</strong>
+                        <p>{applicant.explanation.strengths?.join(' • ') || 'None recorded'}</p>
+                      </div>
+                      <div>
+                        <strong>AI recommendation</strong>
+                        <p>{applicant.explanation.recommendation || 'None recorded'}</p>
+                      </div>
+                    </div>
+                  )}
+                  <button
+                    className="btn-view-profile"
+                    onClick={() => handleView(applicant)}
+                  >
+                    View Full Details
+                  </button>
                 </div>
               ))}
             </div>
@@ -699,7 +695,7 @@ function CandidateRanking() {
                   Applicant Details & AI Explanation
                 </h2>
                 <p style={{ margin: '8px 0 0 0', color: '#718096' }}>
-                  Application ID: {selectedApplicant.application_id} | Candidate ID: {selectedApplicant.candidate_id}
+                  {selectedApplicant.candidate_name} · Rank #{selectedApplicant.rank} · Application ID: {selectedApplicant.application_id} · Candidate ID: {selectedApplicant.candidate_id}
                 </p>
               </div>
               <button
@@ -754,12 +750,7 @@ function CandidateRanking() {
                 <div style={{ fontSize: '13px', color: '#718096', marginBottom: '4px', fontWeight: '600' }}>ATS Score</div>
                 <div style={{ fontSize: '18px', fontWeight: '700', color: '#48bb78' }}>{selectedApplicant.ats_score.toFixed(2)}%</div>
               </div>
-              <div>
-                <div style={{ fontSize: '13px', color: '#718096', marginBottom: '4px', fontWeight: '600' }}>Status</div>
-                <span className={`status-badge status-${selectedApplicant.status.toLowerCase()}`}>
-                  {selectedApplicant.status}
-                </span>
-              </div>
+              {/* Status badge removed */}
             </div>
 
             {/* AI Explanation */}
@@ -769,18 +760,7 @@ function CandidateRanking() {
                 <div style={{ fontSize: '16px', color: '#718096' }}>Loading AI explanation...</div>
               </div>
             ) : (
-              <ExplanationCard 
-                explanation={applicantExplanation}
-                showActions={true}
-                onShortlist={() => {
-                  handleShortlist(selectedApplicant.application_id);
-                  handleCloseExplanation();
-                }}
-                onReject={() => {
-                  handleReject(selectedApplicant.application_id);
-                  handleCloseExplanation();
-                }}
-              />
+              <ExplanationCard explanation={applicantExplanation} />
             )}
 
             {/* Close Button */}

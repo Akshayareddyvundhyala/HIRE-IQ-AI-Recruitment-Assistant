@@ -24,7 +24,7 @@ function Home() {
               <Link to="/register" className="btn-primary">
                 Get Started
               </Link>
-              <Link to="/contact" className="btn-secondary">
+              <Link to="/" className="btn-secondary">
                 Learn More
               </Link>
             </div>
@@ -61,19 +61,6 @@ function Home() {
               </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Trusted By Section */}
-      <section className="trusted-section">
-        <p className="trusted-label">Trusted by leading companies worldwide</p>
-        <div className="trusted-logos">
-          <div className="company-logo">Google</div>
-          <div className="company-logo">Microsoft</div>
-          <div className="company-logo">Amazon</div>
-          <div className="company-logo">TCS</div>
-          <div className="company-logo">Infosys</div>
-          <div className="company-logo">Deloitte</div>
         </div>
       </section>
 
@@ -211,134 +198,6 @@ function Home() {
           </div>
         </div>
       </section>
-
-      {/* Testimonials Section */}
-      <section className="testimonials-section">
-        <div className="section-header">
-          <h2 className="section-title">What Recruiters Say</h2>
-          <p className="section-subtitle">Trusted by HR professionals worldwide</p>
-        </div>
-        <div className="testimonials-grid">
-          <div className="testimonial-card">
-            <div className="testimonial-rating">⭐⭐⭐⭐⭐</div>
-            <p className="testimonial-text">
-              "This platform has transformed our hiring process. We've reduced screening time by 80% and found better candidates faster."
-            </p>
-            <div className="testimonial-author">
-              <div className="author-avatar">JD</div>
-              <div className="author-info">
-                <div className="author-name">Jessica Davis</div>
-                <div className="author-position">HR Director, Tech Corp</div>
-              </div>
-            </div>
-          </div>
-          <div className="testimonial-card">
-            <div className="testimonial-rating">⭐⭐⭐⭐⭐</div>
-            <p className="testimonial-text">
-              "The AI-powered ranking is incredibly accurate. It's like having an expert recruiter working 24/7 for our team."
-            </p>
-            <div className="testimonial-author">
-              <div className="author-avatar">MK</div>
-              <div className="author-info">
-                <div className="author-name">Michael Kumar</div>
-                <div className="author-position">Talent Acquisition Lead, StartupX</div>
-              </div>
-            </div>
-          </div>
-          <div className="testimonial-card">
-            <div className="testimonial-rating">⭐⭐⭐⭐⭐</div>
-            <p className="testimonial-text">
-              "Best investment we've made in our recruitment process. The dashboard insights help us make data-driven hiring decisions."
-            </p>
-            <div className="testimonial-author">
-              <div className="author-avatar">SL</div>
-              <div className="author-info">
-                <div className="author-name">Sarah Lee</div>
-                <div className="author-position">Senior Recruiter, Global Solutions</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Call to Action Section */}
-      <section className="cta-section">
-        <div className="cta-container">
-          <h2 className="cta-title">Start Hiring Smarter Today</h2>
-          <p className="cta-subtitle">
-            Join thousands of companies using AI to find the perfect candidates
-          </p>
-          <div className="cta-buttons">
-            <Link to="/resume-analysis" className="btn-cta-primary">
-              Upload Resume
-            </Link>
-            <Link to="/contact" className="btn-cta-secondary">
-              Contact Us
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="footer">
-        <div className="footer-container">
-          <div className="footer-column">
-            <div className="footer-brand">
-              <div className="footer-logo">
-                <svg
-                  className="footer-logo-icon"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="url(#footerGradient1)" />
-                  <path d="M2 17L12 22L22 17V12L12 17L2 12V17Z" fill="url(#footerGradient2)" />
-                  <defs>
-                    <linearGradient id="footerGradient1" x1="2" y1="2" x2="22" y2="12" gradientUnits="userSpaceOnUse">
-                      <stop stopColor="#4F46E5" />
-                      <stop offset="1" stopColor="#7C3AED" />
-                    </linearGradient>
-                    <linearGradient id="footerGradient2" x1="2" y1="12" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-                      <stop stopColor="#06B6D4" />
-                      <stop offset="1" stopColor="#7C3AED" />
-                    </linearGradient>
-                  </defs>
-                </svg>
-                <span>AI Resume Screening</span>
-              </div>
-              <p className="footer-description">
-                Streamline your hiring process with AI-powered resume screening and candidate ranking.
-              </p>
-            </div>
-          </div>
-          <div className="footer-column">
-            <h4 className="footer-heading">Quick Links</h4>
-            <ul className="footer-links">
-              <li><Link to="/">Home</Link></li>
-              <li><Link to="/dashboard">Features</Link></li>
-              <li><Link to="/analytics">About</Link></li>
-              <li><Link to="/contact">Contact</Link></li>
-            </ul>
-          </div>
-          <div className="footer-column">
-            <h4 className="footer-heading">Contact</h4>
-            <ul className="footer-links">
-              <li>📧 info@airesumescreening.com</li>
-              <li>📞 +1 (555) 123-4567</li>
-              <li>📍 San Francisco, CA</li>
-            </ul>
-          </div>
-          <div className="footer-column">
-            <h4 className="footer-heading">Follow Us</h4>
-            <div className="social-links">
-              <a href="#" className="social-link">LinkedIn</a>
-              <a href="#" className="social-link">Twitter</a>
-              <a href="#" className="social-link">Facebook</a>
-              <a href="#" className="social-link">Instagram</a>
-            </div>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

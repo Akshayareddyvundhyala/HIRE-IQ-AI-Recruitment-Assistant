@@ -5,6 +5,28 @@
 
 const API_BASE_URL = 'http://127.0.0.1:8000/api';
 
+const getAuthHeaders = () => {
+  const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+  const headers = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+};
+
+const handleAuthFailure = (status, detail) => {
+  if (status === 401) {
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    window.location.replace('/login');
+    throw new Error('Session expired. Please log in again.');
+  }
+  throw new Error(detail || 'Request failed');
+};
+
 /**
  * Get all jobs
  */
@@ -17,9 +39,7 @@ export const getJobs = async (filters = {}) => {
     console.log('[jobService] Making fetch request...');
     const response = await fetch(`${API_BASE_URL}/jobs/`, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      }
+      headers: getAuthHeaders()
     });
 
     console.log('[jobService] Response received:', response);
@@ -69,21 +89,54 @@ export const getJobs = async (filters = {}) => {
 };
 
 /**
+ * Get jobs created by the currently logged-in recruiter
+ */
+export const getMyJobs = async () => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/jobs/my`, {
+      method: 'GET',
+      headers: getAuthHeaders()
+    });
+
+    const data = await response.json().catch(() => ({ detail: 'Server error' }));
+
+    if (!response.ok) {
+      handleAuthFailure(response.status, data.detail || 'Failed to fetch your jobs');
+    }
+
+    return {
+      success: true,
+      data: data.jobs || [],
+      total: data.total || 0
+    };
+  } catch (error) {
+    if (error.name === 'TypeError' && error.message === 'Failed to fetch') {
+      throw {
+        success: false,
+        message: 'Cannot connect to backend server. Please ensure the backend is running at http://127.0.0.1:8000'
+      };
+    }
+    throw {
+      success: false,
+      message: error.message || 'Failed to fetch your jobs'
+    };
+  }
+};
+
+/**
  * Get job by ID
  */
 export const getJobById = async (id) => {
   try {
     const response = await fetch(`${API_BASE_URL}/jobs/${id}`, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      }
+      headers: getAuthHeaders()
     });
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.detail || 'Job not found');
+      handleAuthFailure(response.status, data.detail || 'Job not found');
     }
 
     return {
@@ -122,16 +175,14 @@ export const createJob = async (jobData) => {
 
     const response = await fetch(`${API_BASE_URL}/jobs/`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(payload)
     });
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.detail || 'Failed to create job');
+      handleAuthFailure(response.status, data.detail || 'Failed to create job');
     }
 
     // Backend returns: { id, recruiter_id, title, skills, experience, description }
@@ -167,16 +218,14 @@ export const updateJob = async (id, jobData) => {
 
     const response = await fetch(`${API_BASE_URL}/jobs/${id}`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(payload)
     });
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.detail || 'Failed to update job');
+      handleAuthFailure(response.status, data.detail || 'Failed to update job');
     }
 
     return {
@@ -199,15 +248,13 @@ export const closeJob = async (id) => {
   try {
     const response = await fetch(`${API_BASE_URL}/jobs/${id}/close`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      }
+      headers: getAuthHeaders()
     });
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.detail || 'Failed to toggle job status');
+      handleAuthFailure(response.status, data.detail || 'Failed to toggle job status');
     }
 
     return {
@@ -230,15 +277,13 @@ export const deleteJob = async (id) => {
   try {
     const response = await fetch(`${API_BASE_URL}/jobs/${id}`, {
       method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-      }
+      headers: getAuthHeaders()
     });
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.detail || 'Failed to delete job');
+      handleAuthFailure(response.status, data.detail || 'Failed to delete job');
     }
 
     return {

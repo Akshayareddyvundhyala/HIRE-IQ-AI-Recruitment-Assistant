@@ -8,7 +8,7 @@ from app.database.database import get_db
 from app.models.resume import Resume
 from app.models.job import Job
 from app.services.resume_parser import extract_text
-from app.ai.analyzer import analyze_resume
+from app.ai.analyzer import analyze_resume, recommend_jobs_for_resume
 
 
 router = APIRouter()
@@ -171,4 +171,56 @@ def match_resume_with_job(
         "job_id": job.id,
         "job_title": job.title,
         "candidate_match": analysis
+    }
+
+
+# =========================
+# RECOMMENDED JOBS FOR RESUME
+# =========================
+
+@router.get("/{resume_id}/recommended-jobs")
+def get_recommended_jobs(
+    resume_id: int,
+    db: Session = Depends(get_db)
+):
+    """
+    Recommend only active jobs that match the uploaded resume's skills and experience.
+    """
+    resume = db.query(Resume).filter(
+        Resume.id == resume_id
+    ).first()
+
+    if not resume:
+        raise HTTPException(
+            status_code=404,
+            detail="Resume not found"
+        )
+
+    if not os.path.exists(resume.file_path):
+        raise HTTPException(
+            status_code=404,
+            detail="Resume file not found on server"
+        )
+
+    try:
+        resume_text = extract_text(resume.file_path)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc)
+        )
+
+    if not resume_text:
+        raise HTTPException(
+            status_code=400,
+            detail="Could not extract text from resume"
+        )
+
+    jobs = db.query(Job).filter(Job.status == "active").order_by(Job.id.desc()).all()
+    recommendations = recommend_jobs_for_resume(resume_text, jobs)
+
+    return {
+        "resume_id": resume.id,
+        "filename": resume.filename,
+        **recommendations
     }

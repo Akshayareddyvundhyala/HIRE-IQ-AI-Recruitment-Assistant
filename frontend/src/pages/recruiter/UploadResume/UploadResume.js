@@ -19,7 +19,6 @@ function UploadResume() {
   const [uploadComplete, setUploadComplete] = useState(false);
   const [error, setError] = useState('');
   const [showPreview, setShowPreview] = useState(false);
-  const [uploadedResumeId, setUploadedResumeId] = useState(null);
   const [successMessage, setSuccessMessage] = useState('');
 
   /**
@@ -124,9 +123,6 @@ function UploadResume() {
 
       clearInterval(progressInterval);
       setUploadProgress(100);
-      
-      // Store resume ID for later use
-      setUploadedResumeId(result.data.id);
       setSuccessMessage(result.message);
       setIsUploading(false);
       setUploadComplete(true);
@@ -150,7 +146,6 @@ function UploadResume() {
     setShowPreview(false);
     setError('');
     setSuccessMessage('');
-    setUploadedResumeId(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -309,11 +304,6 @@ function UploadResume() {
               }}>
                 <span>✅</span>
                 <span>{successMessage}</span>
-                {uploadedResumeId && (
-                  <span style={{ marginLeft: 'auto', fontWeight: 'bold' }}>
-                    Resume ID: {uploadedResumeId}
-                  </span>
-                )}
               </div>
             )}
           </section>
