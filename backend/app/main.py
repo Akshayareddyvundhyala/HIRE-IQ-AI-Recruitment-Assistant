@@ -32,7 +32,8 @@ app.add_middleware(
         "http://localhost:5174",
         "http://127.0.0.1:5174",
         "http://localhost:3000",
-        "http://127.0.0.1:3000"
+        "http://127.0.0.1:3000",
+        "https://hireiq-recruitment-assistant.vercel.app/"
     ],
     allow_credentials=True,
     allow_methods=["*"],
