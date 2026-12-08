@@ -6,6 +6,7 @@ Create all tables and seed initial data
 from sqlalchemy.orm import Session
 from app.database.base import Base
 from app.database.connection import engine
+import app.models
 
 def init_db():
     """

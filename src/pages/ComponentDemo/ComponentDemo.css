@@ -1,0 +1,67 @@
+.component-demo-page {
+  min-height: 100vh;
+  background: #f5f7fa;
+  padding: 2rem;
+}
+
+.demo-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.demo-title {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #2c3e50;
+  margin: 0;
+  text-align: center;
+}
+
+.demo-subtitle {
+  font-size: 1.25rem;
+  color: #718096;
+  margin: 0.5rem 0 2rem;
+  text-align: center;
+}
+
+.demo-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.demo-section h4 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #2c3e50;
+  margin: 1rem 0 0.75rem 0;
+}
+
+.demo-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .component-demo-page {
+    padding: 1rem;
+  }
+
+  .demo-title {
+    font-size: 2rem;
+  }
+
+  .demo-row {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .demo-row > * {
+    width: 100%;
+  }
+}

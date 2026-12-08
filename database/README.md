@@ -1,115 +1,38 @@
-# Database Documentation
+# Database setup
 
-## Overview
-This project uses **PostgreSQL** as the primary database for storing application data.
+The backend uses PostgreSQL through SQLAlchemy. The current models create four tables: `users`, `jobs`, `resumes`, and `applications`. Application records store match scores and an optional JSON explanation. Interview, skills, and notifications tables are not currently implemented.
 
-## Database Schema
+## Configure
 
-### Tables (To Be Implemented)
+1. Install and start PostgreSQL.
+2. Create the database:
 
-1. **users**
-   - User authentication and profile information
-   - Roles: admin, recruiter, candidate
+   ```sql
+   CREATE DATABASE resumee_db;
+   ```
 
-2. **candidates**
-   - Candidate profiles and information
-   - Linked to users table
+3. Copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL` to match your local database, for example:
 
-3. **jobs**
-   - Job postings and descriptions
-   - Created by recruiters
+   ```env
+   DATABASE_URL=postgresql://postgres:your_password@localhost:5432/resumee_db
+   ```
 
-4. **resumes**
-   - Uploaded resume files and metadata
-   - ATS scores and analysis results
+4. From the `backend` directory, install the Python requirements and create the tables:
 
-5. **applications**
-   - Job applications from candidates
-   - Links candidates to jobs
+   ```powershell
+   pip install -r requirements.txt
+   python -m app.database.init_db
+   ```
 
-6. **interviews**
-   - Interview scheduling and feedback
-   - Links to applications
+`init_db` creates missing tables from the SQLAlchemy models; it is not a schema migration tool. Back up the database before making manual schema changes.
 
-7. **skills**
-   - Extracted skills from resumes
-   - Many-to-many with resumes
+## Current model relationships
 
-8. **notifications**
-   - User notifications and alerts
+- `users`: accounts, roles, profile information, password-reset fields, and OAuth identifiers.
+- `jobs`: recruiter-owned job postings.
+- `resumes`: uploaded resume metadata and file path, linked to a user.
+- `applications`: candidate, resume, and job references; match score, ATS score, status, and explanation.
 
-9. **analytics**
-   - Aggregated data for dashboards
+## Backups
 
-## Setup Instructions
-
-### 1. Install PostgreSQL
-```bash
-# Ubuntu/Debian
-sudo apt update
-sudo apt install postgresql postgresql-contrib
-
-# macOS
-brew install postgresql
-
-# Windows
-# Download and install from: https://www.postgresql.org/download/windows/
-```
-
-### 2. Create Database
-```bash
-# Access PostgreSQL
-sudo -u postgres psql
-
-# Create database and user
-CREATE DATABASE resume_screening_db;
-CREATE USER resume_user WITH ENCRYPTED PASSWORD 'your_password';
-GRANT ALL PRIVILEGES ON DATABASE resume_screening_db TO resume_user;
-\q
-```
-
-### 3. Update Environment Variables
-Update `backend/.env` with your database credentials:
-```
-DATABASE_URL=postgresql://resume_user:your_password@localhost:5432/resume_screening_db
-```
-
-### 4. Run Migrations
-```bash
-cd backend
-alembic upgrade head
-```
-
-## Database Management
-
-### Create Migration
-```bash
-alembic revision --autogenerate -m "description"
-```
-
-### Apply Migrations
-```bash
-alembic upgrade head
-```
-
-### Rollback Migration
-```bash
-alembic downgrade -1
-```
-
-## Backup and Restore
-
-### Backup
-```bash
-pg_dump -U resume_user resume_screening_db > backup.sql
-```
-
-### Restore
-```bash
-psql -U resume_user resume_screening_db < backup.sql
-```
-
-## Notes
-- Database implementation is pending
-- Schema design will be finalized during backend development
-- Alembic will be used for database migrations
+Use PostgreSQL's standard `pg_dump` and `psql` tools to back up and restore your database. Keep backup files and credentials out of version control.

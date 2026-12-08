@@ -1,0 +1,837 @@
+/**
+ * Analytics Dashboard Styles
+ * Modern SaaS-style analytics interface with custom CSS charts
+ */
+
+/* Page Container */
+.analytics-page {
+  padding: 2rem;
+  background: #F5F7FB;
+  min-height: 100vh;
+  animation: fadeIn 0.6s ease;
+}
+
+/* Header */
+.analytics-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 2.5rem;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.analytics-header h1 {
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 0.5rem;
+}
+
+.analytics-subtitle {
+  font-size: 1.05rem;
+  color: #6B7280;
+}
+
+.header-actions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.time-filter {
+  padding: 0.75rem 1.25rem;
+  border: 2px solid #E5E7EB;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  font-family: 'Poppins', sans-serif;
+  color: #111827;
+  background: #FFFFFF;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.time-filter:focus {
+  outline: none;
+  border-color: #4F46E5;
+}
+
+.btn-export {
+  padding: 0.875rem 1.75rem;
+  background: linear-gradient(135deg, #4F46E5, #7C3AED);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-family: 'Poppins', sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25);
+}
+
+.btn-export:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(79, 70, 229, 0.35);
+}
+
+.btn-icon {
+  font-size: 1.125rem;
+}
+
+/* Overview Cards */
+.overview-section {
+  margin-bottom: 2.5rem;
+}
+
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+}
+
+.overview-card {
+  background: #FFFFFF;
+  padding: 1.75rem;
+  border-radius: 15px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  transition: all 0.3s ease;
+  animation: fadeInUp 0.6s ease;
+}
+
+.overview-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(79, 70, 229, 0.15);
+}
+
+.card-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.75rem;
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.card-content {
+  flex: 1;
+}
+
+.card-number {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 0.25rem;
+}
+
+.card-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 0.125rem;
+}
+
+.card-description {
+  font-size: 0.8125rem;
+  color: #6B7280;
+  margin-bottom: 0.5rem;
+}
+
+.card-change {
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.25rem 0.625rem;
+  border-radius: 6px;
+  display: inline-block;
+}
+
+.card-change.up {
+  background: #D1FAE5;
+  color: #065F46;
+}
+
+.card-change.down {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+/* Charts Row */
+.charts-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 2rem;
+  margin-bottom: 2.5rem;
+}
+
+.chart-card {
+  background: #FFFFFF;
+  padding: 2rem;
+  border-radius: 15px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  animation: fadeInUp 0.7s ease;
+}
+
+.chart-card.large {
+  grid-column: span 2;
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.chart-header h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 0.25rem;
+}
+
+.chart-subtitle {
+  font-size: 0.875rem;
+  color: #6B7280;
+}
+
+.chart-legend-inline {
+  display: flex;
+  gap: 1.5rem;
+  font-size: 0.875rem;
+  color: #6B7280;
+}
+
+.chart-legend-inline span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.legend-dot.hired {
+  background: #4F46E5;
+}
+
+.legend-dot.applications {
+  background: #E5E7EB;
+}
+
+/* Line Chart (Monthly Hiring) */
+.line-chart {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  height: 280px;
+  padding: 1rem 0;
+  border-bottom: 2px solid #E5E7EB;
+}
+
+.line-chart-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  position: relative;
+}
+
+.line-chart-bar-group {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.line-chart-bar {
+  width: 32px;
+  background: linear-gradient(180deg, #4F46E5, #7C3AED);
+  border-radius: 8px 8px 0 0;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.line-chart-bar:hover {
+  background: linear-gradient(180deg, #7C3AED, #4F46E5);
+  transform: scaleY(1.05);
+}
+
+.line-chart-label {
+  font-size: 0.75rem;
+  color: #6B7280;
+  font-weight: 500;
+}
+
+.line-chart-value {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #4F46E5;
+}
+
+/* Bar Chart Vertical (Resume Uploads) */
+.bar-chart-vertical {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 250px;
+  padding: 1rem 0;
+}
+
+.bar-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.bar-wrapper {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.bar-fill {
+  width: 40px;
+  background: linear-gradient(180deg, #10B981, #059669);
+  border-radius: 8px 8px 0 0;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 0.5rem;
+}
+
+.bar-fill:hover {
+  background: linear-gradient(180deg, #059669, #10B981);
+  transform: scaleY(1.05);
+}
+
+.bar-value {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.bar-label {
+  font-size: 0.8125rem;
+  color: #6B7280;
+  font-weight: 600;
+}
+
+/* Skills Chart */
+.skills-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.skill-chart-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.skill-chart-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.skill-chart-name {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.skill-chart-count {
+  font-size: 0.875rem;
+  color: #6B7280;
+}
+
+.skill-chart-bar {
+  height: 10px;
+  background: #E5E7EB;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.skill-chart-progress {
+  height: 100%;
+  background: linear-gradient(90deg, #4F46E5, #7C3AED);
+  border-radius: 5px;
+  transition: width 0.5s ease;
+}
+
+/* Donut Chart (Candidate Distribution) */
+.donut-chart-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.donut-chart {
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  position: relative;
+  background: conic-gradient(
+    #4F46E5 0% 34%,
+    #EF4444 34% 63%,
+    #F59E0B 63% 83%,
+    #06B6D4 83% 95%,
+    #10B981 95% 100%
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.donut-center {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.donut-total {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.donut-label {
+  font-size: 0.75rem;
+  color: #6B7280;
+}
+
+.donut-legend {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.legend-text {
+  flex: 1;
+  font-size: 0.9375rem;
+  color: #374151;
+}
+
+.legend-value {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+/* Funnel Chart */
+.funnel-chart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 0;
+}
+
+.funnel-stage {
+  max-width: 100%;
+  transition: all 0.3s ease;
+}
+
+.funnel-stage:hover {
+  transform: scale(1.02);
+}
+
+.funnel-bar {
+  padding: 1rem 1.5rem;
+  background: linear-gradient(135deg, #4F46E5, #7C3AED);
+  color: #FFFFFF;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.2);
+}
+
+.funnel-label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.funnel-count {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* Department Chart */
+.department-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.department-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.department-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.department-icon {
+  font-size: 1.25rem;
+}
+
+.department-name {
+  flex: 1;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.department-count {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.department-bar {
+  height: 10px;
+  background: #E5E7EB;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.department-progress {
+  height: 100%;
+  border-radius: 5px;
+  transition: width 0.5s ease;
+}
+
+/* Performance Section */
+.performance-section {
+  margin-bottom: 2.5rem;
+  animation: fadeInUp 0.8s ease;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.section-header h3 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.btn-secondary {
+  padding: 0.625rem 1.25rem;
+  background: #FFFFFF;
+  color: #4F46E5;
+  border: 2px solid #4F46E5;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-family: 'Poppins', sans-serif;
+}
+
+.btn-secondary:hover {
+  background: #4F46E5;
+  color: #FFFFFF;
+  transform: translateY(-2px);
+}
+
+.performance-table-wrapper {
+  background: #FFFFFF;
+  border-radius: 15px;
+  padding: 2rem;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  overflow-x: auto;
+}
+
+.performance-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.performance-table thead {
+  background: #F9FAFB;
+}
+
+.performance-table th {
+  padding: 1rem;
+  text-align: left;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #6B7280;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 2px solid #E5E7EB;
+}
+
+.performance-table tbody tr {
+  border-bottom: 1px solid #F3F4F6;
+  transition: all 0.3s ease;
+}
+
+.performance-table tbody tr:hover {
+  background: #F9FAFB;
+}
+
+.performance-table td {
+  padding: 1rem;
+  font-size: 0.9375rem;
+  color: #374151;
+}
+
+.recruiter-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.recruiter-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4F46E5, #7C3AED);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.success-rate {
+  padding: 0.375rem 0.75rem;
+  border-radius: 8px;
+  font-weight: 700;
+  display: inline-block;
+}
+
+.success-rate.high {
+  background: #D1FAE5;
+  color: #065F46;
+}
+
+.success-rate.medium {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+/* Reports Section */
+.reports-section {
+  margin-bottom: 2.5rem;
+  animation: fadeInUp 0.9s ease;
+}
+
+.reports-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+.report-card {
+  background: #FFFFFF;
+  padding: 1.75rem;
+  border-radius: 15px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  transition: all 0.3s ease;
+}
+
+.report-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 25px rgba(79, 70, 229, 0.12);
+}
+
+.report-icon {
+  font-size: 2.5rem;
+  flex-shrink: 0;
+}
+
+.report-info {
+  flex: 1;
+}
+
+.report-info h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 0.5rem;
+}
+
+.report-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  color: #6B7280;
+}
+
+.report-type {
+  padding: 0.25rem 0.625rem;
+  background: #EEF2FF;
+  color: #4F46E5;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.report-download {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #F9FAFB;
+  border: none;
+  font-size: 1.25rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.report-download:hover {
+  background: #4F46E5;
+  transform: scale(1.1);
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+  .chart-card.large {
+    grid-column: span 1;
+  }
+
+  .donut-chart-container {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 768px) {
+  .analytics-page {
+    padding: 1rem;
+  }
+
+  .analytics-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .analytics-header h1 {
+    font-size: 1.75rem;
+  }
+
+  .header-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .time-filter,
+  .btn-export {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .overview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .charts-row {
+    grid-template-columns: 1fr;
+  }
+
+  .reports-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .performance-table-wrapper {
+    overflow-x: scroll;
+  }
+
+  .performance-table {
+    min-width: 800px;
+  }
+}
+
+@media (max-width: 480px) {
+  .analytics-page {
+    padding: 0.75rem;
+  }
+
+  .analytics-header h1 {
+    font-size: 1.5rem;
+  }
+
+  .overview-card {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .chart-card {
+    padding: 1.5rem;
+  }
+}

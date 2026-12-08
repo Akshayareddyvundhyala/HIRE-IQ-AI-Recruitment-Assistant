@@ -44,6 +44,6 @@ Thumbs.db
 # Local databases
 *.db
 *.sqlite
-*.sqlite3desktop.ini
+*.sqlite3
 
 desktop.ini
