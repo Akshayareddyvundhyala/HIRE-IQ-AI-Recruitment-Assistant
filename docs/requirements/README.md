@@ -1,90 +1,33 @@
-# Project Requirements
+# Project requirements and status
 
-## Functional Requirements
+This page distinguishes current repository behavior from desired capabilities. Items described as planned are not claims of a production-ready feature.
 
-### 1. User Management
-- User registration and authentication
-- Role-based access control (Admin, Recruiter, Candidate)
-- Profile management
+## Implemented in the backend
 
-### 2. Resume Management
-- Resume upload (PDF, DOC, DOCX)
-- Resume parsing and text extraction
-- Resume storage and retrieval
+- Account registration/login, JWT authentication, role checks on selected recruiter/admin routes, profile updates, password-reset OTP endpoints, and Google OAuth endpoint.
+- PostgreSQL persistence for users, jobs, resumes, and applications.
+- PDF/DOC/DOCX resume upload and text extraction.
+- TF-IDF text similarity, predefined-list skill extraction, weighted ATS score, match explanations, and job recommendations.
+- Job management, applications, applicant ranking, two-candidate comparison, and dashboard-level analytics.
 
-### 3. Job Management
-- Create and manage job postings
-- Job description requirements
-- Active/Inactive job status
+## Implemented in the UI
 
-### 4. AI-Powered Analysis
-- Resume-to-job matching
-- ATS (Applicant Tracking System) scoring
-- Skills extraction and matching
-- Candidate ranking algorithm
+- Root-level Vite interface with mock services and local demo data.
+- Separate `frontend/` client with an HTTP service layer for the API.
 
-### 5. Application Process
-- Candidate job applications
-- Application status tracking
-- Interview scheduling
+The root UI's mock services do not persist to PostgreSQL. Verify the separate client and API together for any end-to-end workflow.
 
-### 6. Analytics & Reporting
-- Dashboard with key metrics
-- Hiring pipeline visualization
-- Application trends
-- Time-to-hire analytics
+## Operational requirements
 
-### 7. Notifications
-- Real-time notifications
-- Email notifications
-- Application status updates
+- Node.js 18+ for the Vite clients.
+- Python 3.10+ and PostgreSQL for the API.
+- Set database, signing key, and optional SMTP/OAuth credentials using `backend/.env`.
+- Keep uploaded resumes, environment files, and database backups private and out of version control.
 
-## Non-Functional Requirements
+## Planned / requires further validation
 
-### Performance
-- Page load time < 2 seconds
-- API response time < 500ms
-- Support 1000+ concurrent users
-
-### Security
-- JWT-based authentication
-- Password encryption
-- Role-based access control
-- Input validation and sanitization
-- File upload validation
-
-### Scalability
-- Horizontal scaling capability
-- Database optimization
-- Caching strategy
-
-### Usability
-- Responsive design (mobile, tablet, desktop)
-- Intuitive user interface
-- Accessibility compliance
-
-## Technical Requirements
-
-### Frontend
-- React 18+
-- React Router
-- Modern JavaScript (ES6+)
-- Responsive CSS
-
-### Backend
-- Python 3.10+
-- FastAPI framework
-- PostgreSQL database
-- RESTful API design
-
-### AI/ML
-- NLP for resume parsing
-- Machine learning for candidate ranking
-- Skills extraction algorithms
-
-## Future Enhancements
-- Video interview integration
-- Chatbot for candidate queries
-- Advanced analytics with ML predictions
-- Integration with job boards
-- Mobile applications
+- Production-grade authentication and authorization on every data-access route.
+- Durable upload storage, upload-size enforcement, and safer file-name handling.
+- Automated backend/frontend integration tests and deployment configuration.
+- Interview scheduling, notifications, reporting exports, and advanced analytics.
+- Performance, accessibility, and load testing against measurable targets.
